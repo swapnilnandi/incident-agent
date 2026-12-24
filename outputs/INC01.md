@@ -4,7 +4,7 @@
 **Severity:** SEV1  
 **Failure domain:** data_pipeline  
 **Root component:** orders_ingest  
-**Confidence:** 0.68  
+**Confidence:** 0.77  
 **Method:** deterministic
 
 ## Causal chain
@@ -19,6 +19,7 @@
 - `CHG-1` {"component": "orders_ingest", "type": "pipeline", "time": "2026-12-01T08:00:00", "summary": "Moved ingest schedule", "id": "CHG-1"}
 
 ## Missing evidence
+- No metric anomaly recorded at the suspected component
 
 ## Decision
 [ ] Approve  [ ] Reject  [ ] Send back

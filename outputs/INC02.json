@@ -30,7 +30,9 @@
       ]
     }
   ],
-  "missing_evidence": [],
+  "missing_evidence": [
+    "No metric anomaly recorded at the suspected component"
+  ],
   "causal_chain": [
     "schema_contract originates at orders_api",
     "orders_api feeds orders_ingest, so the failure propagates",

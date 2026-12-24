@@ -19,6 +19,7 @@
 - `CHG-1` {"component": "orders_ingest", "type": "source_data", "time": "2026-12-08T08:00:00", "summary": "Vendor export changed", "id": "CHG-1"}
 
 ## Missing evidence
+- No metric anomaly recorded at the suspected component
 
 ## Decision
 [ ] Approve  [ ] Reject  [ ] Send back

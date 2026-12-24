@@ -30,7 +30,9 @@
       ]
     }
   ],
-  "missing_evidence": [],
+  "missing_evidence": [
+    "No metric anomaly recorded at the suspected component"
+  ],
   "causal_chain": [
     "data_quality originates at orders_ingest",
     "orders_ingest feeds transform_job, so the failure propagates",

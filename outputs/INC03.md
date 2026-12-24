@@ -18,6 +18,7 @@
 - `CHG-1` {"component": "transform_job", "type": "sql", "time": "2026-12-03T08:00:00", "summary": "New margin formula", "id": "CHG-1"}
 
 ## Missing evidence
+- No metric anomaly recorded at the suspected component
 
 ## Decision
 [ ] Approve  [ ] Reject  [ ] Send back

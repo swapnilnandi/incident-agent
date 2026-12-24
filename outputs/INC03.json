@@ -30,7 +30,9 @@
       ]
     }
   ],
-  "missing_evidence": [],
+  "missing_evidence": [
+    "No metric anomaly recorded at the suspected component"
+  ],
   "causal_chain": [
     "sql_transformation originates at transform_job",
     "transform_job feeds daily_revenue_table, so the failure propagates",

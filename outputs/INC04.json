@@ -30,7 +30,9 @@
       ]
     }
   ],
-  "missing_evidence": [],
+  "missing_evidence": [
+    "No metric anomaly recorded at the suspected component"
+  ],
   "causal_chain": [
     "cloud_service originates at daily_revenue_table",
     "daily_revenue_table feeds revenue_dashboard, so the failure propagates",

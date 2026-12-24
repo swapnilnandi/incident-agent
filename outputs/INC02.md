@@ -20,6 +20,7 @@
 - `CHG-1` {"component": "orders_api", "type": "schema", "time": "2026-12-02T08:00:00", "summary": "Renamed order_total to total", "id": "CHG-1"}
 
 ## Missing evidence
+- No metric anomaly recorded at the suspected component
 
 ## Decision
 [ ] Approve  [ ] Reject  [ ] Send back

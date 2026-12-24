@@ -18,6 +18,7 @@
 - `CHG-1` {"component": "transform_job", "type": "code", "time": "2026-12-09T08:00:00", "summary": "Refactored currency parser", "id": "CHG-1"}
 
 ## Missing evidence
+- No metric anomaly recorded at the suspected component
 
 ## Decision
 [ ] Approve  [ ] Reject  [ ] Send back

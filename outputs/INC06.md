@@ -18,6 +18,7 @@
 - `CHG-1` {"component": "transform_job", "type": "config", "time": "2026-12-06T08:00:00", "summary": "Memory limit 4Gi to 1Gi", "id": "CHG-1"}
 
 ## Missing evidence
+- No metric anomaly recorded at the suspected component
 
 ## Decision
 [ ] Approve  [ ] Reject  [ ] Send back

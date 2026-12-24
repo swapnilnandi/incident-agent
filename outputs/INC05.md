@@ -19,6 +19,7 @@
 - `CHG-1` {"component": "orders_ingest", "type": "iam", "time": "2026-12-05T08:00:00", "summary": "Removed storage viewer role", "id": "CHG-1"}
 
 ## Missing evidence
+- No metric anomaly recorded at the suspected component
 
 ## Decision
 [ ] Approve  [ ] Reject  [ ] Send back
