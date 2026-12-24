@@ -1,0 +1,97 @@
+{
+  "incident": "INC04",
+  "signal": {
+    "component": "revenue_dashboard",
+    "time": "2026-12-04T09:00:00",
+    "description": "Revenue dashboard freshness/volume alert"
+  },
+  "scope": [
+    "revenue_dashboard",
+    "daily_revenue_table",
+    "transform_job",
+    "orders_ingest",
+    "orders_api"
+  ],
+  "hypotheses": [
+    {
+      "component": "daily_revenue_table",
+      "failure_class": "cloud_service",
+      "score": 0.8,
+      "score_parts": {
+        "matching_logs": 0.5,
+        "preceding_change": 0.25,
+        "metric_anomaly": 0,
+        "upstream_origin": 0.05,
+        "past_incident": 0
+      },
+      "evidence": [
+        "LOG-2",
+        "CHG-1"
+      ]
+    }
+  ],
+  "missing_evidence": [],
+  "causal_chain": [
+    "cloud_service originates at daily_revenue_table",
+    "daily_revenue_table feeds revenue_dashboard, so the failure propagates",
+    "Alert fires on revenue_dashboard: Revenue dashboard freshness/volume alert"
+  ],
+  "timeline": [
+    {
+      "time": "2026-12-04T08:00:00",
+      "id": "CHG-1",
+      "component": "daily_revenue_table"
+    },
+    {
+      "time": "2026-12-04T08:40:00",
+      "id": "LOG-2",
+      "component": "daily_revenue_table"
+    },
+    {
+      "time": "2026-12-04T08:55:00",
+      "id": "MET-1",
+      "component": "revenue_dashboard"
+    },
+    {
+      "time": "2026-12-04T09:00:00",
+      "id": "LOG-1",
+      "component": "revenue_dashboard"
+    }
+  ],
+  "severity": "SEV1",
+  "verdict": "incident",
+  "root_component": "daily_revenue_table",
+  "failure_class": "cloud_service",
+  "confidence": 0.8,
+  "evidence": [
+    "LOG-2",
+    "CHG-1"
+  ],
+  "method": "deterministic",
+  "approval": {
+    "status": "PENDING_HUMAN_REVIEW",
+    "options": [
+      "approve",
+      "reject",
+      "send_back"
+    ],
+    "changes_applied": "none (read-only agent)",
+    "remediation": "Not part of Level 1"
+  },
+  "evidence_records": [
+    {
+      "component": "daily_revenue_table",
+      "level": "ERROR",
+      "time": "2026-12-04T08:40:00",
+      "message": "BigQuery 503 Service Unavailable",
+      "id": "LOG-2"
+    },
+    {
+      "component": "daily_revenue_table",
+      "type": "cloud_config",
+      "time": "2026-12-04T08:00:00",
+      "summary": "Moved dataset region",
+      "id": "CHG-1"
+    }
+  ]
+}

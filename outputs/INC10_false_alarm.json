@@ -1,0 +1,56 @@
+{
+  "incident": "INC10_false_alarm",
+  "signal": {
+    "component": "revenue_dashboard",
+    "time": "2026-12-10T09:00:00",
+    "description": "Revenue dashboard freshness/volume alert"
+  },
+  "scope": [
+    "revenue_dashboard",
+    "daily_revenue_table",
+    "transform_job",
+    "orders_ingest",
+    "orders_api"
+  ],
+  "hypotheses": [],
+  "missing_evidence": [],
+  "causal_chain": [],
+  "timeline": [],
+  "verdict": "false_alarm",
+  "root_component": null,
+  "failure_class": null,
+  "severity": "none",
+  "confidence": 0.85,
+  "evidence": [
+    "LOG-1",
+    "MET-1"
+  ],
+  "method": "deterministic",
+  "approval": {
+    "status": "PENDING_HUMAN_REVIEW",
+    "options": [
+      "approve",
+      "reject",
+      "send_back"
+    ],
+    "changes_applied": "none (read-only agent)",
+    "remediation": "Not part of Level 1"
+  },
+  "evidence_records": [
+    {
+      "component": "revenue_dashboard",
+      "level": "INFO",
+      "time": "2026-12-10T09:00:00",
+      "message": "Refresh completed",
+      "id": "LOG-1"
+    },
+    {
+      "component": "revenue_dashboard",
+      "name": "rows_loaded_pct",
+      "value": 98,
+      "baseline": 100,
+      "time": "2026-12-10T08:55:00",
+      "id": "MET-1"
+    }
+  ]
+}

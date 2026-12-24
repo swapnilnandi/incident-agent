@@ -1,0 +1,100 @@
+{
+  "incident": "INC07",
+  "signal": {
+    "component": "revenue_dashboard",
+    "time": "2026-12-07T09:00:00",
+    "description": "Revenue dashboard freshness/volume alert"
+  },
+  "scope": [
+    "revenue_dashboard",
+    "daily_revenue_table",
+    "transform_job",
+    "orders_ingest",
+    "orders_api"
+  ],
+  "hypotheses": [
+    {
+      "component": "orders_api",
+      "failure_class": "api_dependency",
+      "score": 0.85,
+      "score_parts": {
+        "matching_logs": 0.5,
+        "preceding_change": 0.25,
+        "metric_anomaly": 0,
+        "upstream_origin": 0.1,
+        "past_incident": 0
+      },
+      "evidence": [
+        "LOG-2",
+        "CHG-1"
+      ]
+    }
+  ],
+  "missing_evidence": [],
+  "causal_chain": [
+    "api_dependency originates at orders_api",
+    "orders_api feeds orders_ingest, so the failure propagates",
+    "orders_ingest feeds transform_job, so the failure propagates",
+    "transform_job feeds daily_revenue_table, so the failure propagates",
+    "daily_revenue_table feeds revenue_dashboard, so the failure propagates",
+    "Alert fires on revenue_dashboard: Revenue dashboard freshness/volume alert"
+  ],
+  "timeline": [
+    {
+      "time": "2026-12-07T08:00:00",
+      "id": "CHG-1",
+      "component": "orders_api"
+    },
+    {
+      "time": "2026-12-07T08:40:00",
+      "id": "LOG-2",
+      "component": "orders_api"
+    },
+    {
+      "time": "2026-12-07T08:55:00",
+      "id": "MET-1",
+      "component": "revenue_dashboard"
+    },
+    {
+      "time": "2026-12-07T09:00:00",
+      "id": "LOG-1",
+      "component": "revenue_dashboard"
+    }
+  ],
+  "severity": "SEV1",
+  "verdict": "incident",
+  "root_component": "orders_api",
+  "failure_class": "api_dependency",
+  "confidence": 0.85,
+  "evidence": [
+    "LOG-2",
+    "CHG-1"
+  ],
+  "method": "deterministic",
+  "approval": {
+    "status": "PENDING_HUMAN_REVIEW",
+    "options": [
+      "approve",
+      "reject",
+      "send_back"
+    ],
+    "changes_applied": "none (read-only agent)",
+    "remediation": "Not part of Level 1"
+  },
+  "evidence_records": [
+    {
+      "component": "orders_api",
+      "level": "ERROR",
+      "time": "2026-12-07T08:40:00",
+      "message": "HTTP 429 Too Many Requests",
+      "id": "LOG-2"
+    },
+    {
+      "component": "orders_api",
+      "type": "dependency",
+      "time": "2026-12-07T08:00:00",
+      "summary": "Polling interval 60s to 1s",
+      "id": "CHG-1"
+    }
+  ]
+}
