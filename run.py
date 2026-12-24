@@ -1,0 +1,56 @@
+#!/usr/bin/env python3
+"""One command: python run.py   (add --llm after setting LLM_* variables)"""
+import argparse, json, pathlib, time
+import engine, llm, report
+import simulator as platform
+from scenarios import INCIDENTS
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument("--llm", action="store_true")
+    p.add_argument("--incidents", help="JSON file of extra or hidden incidents")
+    p.add_argument("--only")
+    a = p.parse_args()
+    incidents = json.loads(pathlib.Path(a.incidents).read_text()) if a.incidents else INCIDENTS
+    out, traces = pathlib.Path("outputs"), pathlib.Path("traces")
+    out.mkdir(exist_ok=True); traces.mkdir(exist_ok=True)
+    server, base = platform.serve(incidents)
+    correct = scored = tokens = calls = 0
+    for name, inc in incidents.items():
+        if a.only and name != a.only:
+            continue
+        t0 = time.time()
+        client = platform.Client(base, name)
+        result = engine.investigate(client)
+        result["method"] = "deterministic"
+        if a.llm:
+            try:
+                model_client = platform.Client(base, name)
+                final, used = llm.investigate_llm(model_client)
+                tokens += used
+                accepted = llm.verify(final, model_client)
+                if accepted:
+                    result.update({k: final[k] for k in ("verdict", "root_component", "failure_class", "causal_chain",
+                                   "confidence", "evidence", "missing_evidence") if k in final})
+                    result["method"] = "llm (citations verified)"
+                    client.evidence.update(model_client.evidence)
+                else:
+                    result["method"] = "deterministic (LLM answer rejected by verifier)"
+                client.trace += model_client.trace
+            except Exception as e:
+                result["method"] = f"deterministic (LLM failed: {type(e).__name__})"
+        report.write(result, client, out)
+        calls += sum("tool" in s for s in client.trace)
+        (traces / f"{name}.jsonl").write_text("".join(json.dumps(s) + "\n" for s in client.trace))
+        got = (result["verdict"], result["root_component"], result["failure_class"])
+        mark = ""
+        if "expected" in inc:
+            want = tuple(inc["expected"])
+            ok = got == want if want[0] == "incident" else got[0] == want[0]
+            correct += ok; scored += 1; mark = "PASS" if ok else "FAIL"
+        print(f"{name:24} {got[0]:13} {str(got[1]):20} {str(got[2]):19} conf={result['confidence']} {mark} {time.time()-t0:.2f}s")
+    server.shutdown()
+    print(f"\nScore: {correct}/{scored} | read calls: {calls} | LLM tokens: {tokens}")
+
+if __name__ == "__main__":
+    main()

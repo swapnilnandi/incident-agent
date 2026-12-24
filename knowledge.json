@@ -1,0 +1,11 @@
+{
+ "data_pipeline": {"logs": "dag run failed|task failed|sensor timed out|missed schedule|scheduler heartbeat", "changes": ["pipeline"], "weight": 0.8},
+ "schema_contract": {"logs": "column .* not found|unrecognized name|schema mismatch|missing required field|no such field", "changes": ["schema"]},
+ "sql_transformation": {"logs": "division by zero|syntax error|invalid cast|could not cast|duplicate key|fan-?out", "changes": ["sql"]},
+ "cloud_service": {"logs": "503|service unavailable|backenderror|quota exceeded|resourceexhausted", "changes": ["cloud_config"]},
+ "auth_connectivity": {"logs": "permission denied|403|401|access denied|connection refused|could not resolve|credentials? expired", "changes": ["iam", "network"]},
+ "infra_config": {"logs": "out of memory|oomkilled|no space left|disk full|evicted", "changes": ["config", "infra"]},
+ "api_dependency": {"logs": "429|rate limit|too many requests|502 bad gateway|gateway timeout", "changes": ["dependency"]},
+ "data_quality": {"logs": "null rate|unexpected value|zero rows|empty file|out of range", "changes": ["source_data"]},
+ "code_defect": {"logs": "traceback|typeerror|keyerror|attributeerror|nullpointer|indexerror", "changes": ["code"]}
+}
