@@ -4,6 +4,8 @@ from datetime import datetime, timedelta
 
 KB = json.loads((pathlib.Path(__file__).parent / "knowledge.json").read_text())
 T = datetime.fromisoformat
+# Messages that only report a consequence of an upstream problem are symptoms, not causes.
+SYMPTOM = re.compile(r"upstream|skipping|is stale|partition missing", re.I)
 
 def upstream(lineage, start):
     """Breadth-first walk of dependencies: {component: distance from the alert}."""
@@ -36,7 +38,8 @@ def investigate(client):
         bad_metrics += metrics
         timeline += logs + changes + metrics
         for name, rule in KB.items():
-            hit_logs = [r for r in logs if re.search(r"(?<!\w)(" + rule["logs"] + r")(?!\w)", r["message"], re.I)]
+            hit_logs = [r for r in logs if re.search(r"(?<!\w)(" + rule["logs"] + r")(?!\w)", r["message"], re.I)
+                        and not SYMPTOM.search(r["message"])]
             hit_changes = [r for r in changes if r["type"] in rule["changes"]]
             if not hit_logs and not hit_changes:
                 continue
@@ -65,7 +68,7 @@ def investigate(client):
 
     best = candidates[0] if candidates else None
     result["severity"] = {"high": "SEV1", "medium": "SEV2", "low": "SEV3"}[criticality]
-    if not best or best["score"] < 0.55:
+    if not best or best["score"] < 0.45:
         missing = ["Error log that names the failing operation", "A change record in the 24h before onset",
                    "Metrics for every upstream component"]
         if best:
@@ -79,6 +82,10 @@ def investigate(client):
 
     rival = candidates[1]["score"] if len(candidates) > 1 else 0
     penalty = 0.15 if best["score"] - rival < 0.1 else 0
+    gaps = [m for m, key in (("No change record found in the 24h before onset", "preceding_change"),
+                             ("No metric anomaly recorded at the suspected component", "metric_anomaly"))
+            if not best["score_parts"][key]]
+    result["missing_evidence"] = gaps
     path, node = [start], best["component"]
     parents = {p: c for c in depth for p in lineage.get(c, {}).get("upstream", []) if depth.get(p) == depth[c] + 1}
     chain = [node]

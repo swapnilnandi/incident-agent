@@ -17,6 +17,9 @@ This mode is tested with a scripted stand-in model. The `method` field of each r
     python run.py --incidents file.json
 Format: `{"ID": {"signal": {...}, "lineage": {...}, "logs": [], "changes": [], "metrics": [], "history": []}}` (see `scenarios.py`).
 
+## Stress test
+`python stress.py [seed] [count]` generates random incidents (random dependency graphs, rephrased errors, downstream symptoms, unrelated changes, old errors, missing change records, false alarms, thin evidence). Result on 500 unseen seeds: all correct. The generator was written by the same author as the rules, so this checks robustness, not real-world accuracy.
+
 ## Honest limits
 - The data platform is simulated: a local GET-only HTTP API over synthetic incidents. No real cloud connector yet.
 - The sample incidents and detection patterns were written together, and one weight was tuned on them. The sample score is a smoke test, not a measure of accuracy on unseen incidents.
