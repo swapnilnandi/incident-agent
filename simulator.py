@@ -6,12 +6,14 @@ KINDS = ("signal", "lineage", "logs", "changes", "metrics", "history")
 MASKS = [(r"(?i)bearer\s+[\w.~+/=-]{8,}", "Bearer ***"), (r"eyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]+", "***"), (r"AKIA[0-9A-Z]{16}", "***"),
          (r"-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----", "***"), (r"\+\d{1,3}[\s-]?\d{10}", "***"),
          (r"(?i)(password|passwd|secret|token|api[_-]?key)(\s*[=:]\s*)[^\s,;\"']+", r"\1\2***"),
-         (r"[\w.+-]+@[\w-]+\.[\w.]+", "***@***"),
+         (r"[\w.+-]{1,64}@[\w-]{1,63}\.[\w.]{1,63}", "***@***"),
          (r"AIza[0-9A-Za-z_-]{20,}|sk-[0-9A-Za-z_-]{16,}", "***"),
          (r"\b\d{10,16}\b", "***")]
 
 def mask(x):
     if isinstance(x, str):
+        if len(x) > 20000:   # bound work per field; a huge line cannot stall the agent
+            x = x[:20000] + " ...[truncated]"
         for pattern, repl in MASKS:
             x = re.sub(pattern, repl, x)
         return x
@@ -23,6 +25,9 @@ def mask(x):
 
 def serve(incidents):
     """Serve incidents on a free local port. Only GET exists, so writes get HTTP 501."""
+    from normalize import normalize
+    incidents = {k: normalize(v) for k, v in incidents.items()}
+
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
             url = urllib.parse.urlparse(self.path)

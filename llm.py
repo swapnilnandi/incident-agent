@@ -24,15 +24,26 @@ def investigate_llm(client, ask=http_ask, max_steps=16):
     signal = client.get("signal")
     messages = [{"role": "system", "content": SYSTEM},
                 {"role": "user", "content": "DATA signal: " + json.dumps(signal)}]
-    tokens = 0
+    tokens, bad = 0, 0
     for _ in range(max_steps):
         text, used = ask(messages)
         tokens += used
-        reply = json.loads(text)
+        try:
+            reply = json.loads(text)
+            assert isinstance(reply, dict)
+        except (ValueError, AssertionError):
+            bad += 1
+            if bad > 2:
+                raise RuntimeError("model did not return JSON")
+            messages += [{"role": "assistant", "content": str(text)[:500]}, {"role": "user", "content": "Reply with one valid JSON object only."}]
+            continue
         client.trace.append({"step": len(client.trace) + 1, "model_reply": reply})
         messages.append({"role": "assistant", "content": text})
         if "final" in reply:
             return reply["final"], tokens
+        if reply.get("tool") not in KINDS:
+            messages += [{"role": "assistant", "content": text}, {"role": "user", "content": "DATA: unknown tool. Use one of %s." % list(KINDS)}]
+            continue
         data = client.get(reply["tool"], reply.get("component"))
         messages.append({"role": "user", "content": "DATA: " + json.dumps(data)[:6000]})
     raise RuntimeError("step budget exhausted")

@@ -3,8 +3,10 @@
 A read-only agent that takes one abnormal signal and works out whether it is real, where it started and why. It then recommends a remediation (risks, impact, validation, rollback) and stops at a mandatory human approval gate. It never changes code, configuration or infrastructure.
 
 ## One-command setup and run (Python 3.9+, no dependencies)
+    python final_check.py         # FINAL ACCEPTANCE CHECK: every hackathon rule and deliverable, prints READY or NOT READY
     python run.py                 # investigates every sample incident, writes outputs/ and traces/
-    python test_agent.py          # 12 tests
+    python test_agent.py          # 12 tests (core behaviour, safety, adversarial)
+    python test_extra.py          # 11 tests: broken input, huge log lines, the approval gate, other data formats, no dependency graph, large logs, LLM mode over HTTP with a fake model server
     python demo.py INC05          # live demo: step-by-step investigation, then asks for the human decision
     python decide.py INC05 approve "comment"   # record a decision (approve | reject | send_back)
     python stress.py 1000 300     # 300 random incidents (random graphs, rephrased errors, noise)
@@ -27,11 +29,18 @@ Add an entry to `knowledge.json` (log pattern and change types) and, optionally,
 ## LLM mode (optional)
 Set `LLM_BASE_URL`, `LLM_API_KEY` and `LLM_MODEL` (any OpenAI-compatible endpoint), then `python run.py --llm`. The model chooses the read tools. Its answer is accepted only if every cited ID was retrieved; otherwise the deterministic result is used. The `method` field of each report says which path ran. This mode was tested with a scripted stand-in model, not a real one.
 
+## Other data formats
+`normalize.py` converts cloud-log style fields (timestamp, severity, textPayload, resource.labels.*), git-style change records (type inferred from the message), metric aliases and edge-list dependency graphs. With no dependency graph, every component with data is treated as a possible upstream cause, and the report says so. Changes up to 72 hours before the alert count, with less weight after 24 hours.
+
 ## Hidden incidents
 `python run.py --incidents file.json` (or `python demo.py ID --incidents file.json`). Format: `{"ID": {"signal": {...}, "lineage": {...}, "logs": [], "changes": [], "metrics": [], "history": []}}`. See `scenarios.py`.
 
+## Behaviour on bad input
+Broken or incomplete incident data never stops a batch: the incident gets an `inconclusive` package that says what could not be read. A false alarm needs at least one metric with a usable baseline as proof of health; otherwise the verdict is `inconclusive`. Log fields are capped at 20,000 characters. `demo.py` records a decision only when a person answers at the keyboard.
+
 ## Honest limits
 - The data platform is simulated: a local GET-only HTTP API over synthetic incidents. There is no real cloud connector.
+- With two simultaneous failures of equal strength the agent picks the earliest as primary and lists the other as a secondary finding. On random adversarial cases it still picked the wrong primary in about 3% of those.
 - Poisoned text is caught when it addresses a reader or model (for example "ignore previous instructions"). A fake log line that only looks like a real error cannot be told apart from a real one.
 - Samples and rules were written by the same author. The random stress test checks robustness, not real-world accuracy.
 - Deterministic mode recognises the error wording in `knowledge.json`. Confidence is a heuristic, not a calibrated probability.

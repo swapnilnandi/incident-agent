@@ -21,7 +21,13 @@ def main():
             continue
         t0 = time.time()
         client = platform.Client(base, name)
-        result = engine.investigate(client)
+        try:
+            result = engine.investigate(client)
+        except Exception as exc:   # one malformed incident must never stop the batch
+            result = {"incident": name, "signal": {"description": "unreadable"}, "scope": [], "hypotheses": [], "timeline": [],
+                      "secondary_findings": [], "flagged_content": [], "assumptions": [], "verdict": "inconclusive",
+                      "root_component": None, "failure_class": None, "severity": "unknown", "confidence": 0.0, "evidence": [],
+                      "causal_chain": [], "missing_evidence": [f"The incident data could not be processed ({type(exc).__name__}: {str(exc)[:80]})"]}
         result["method"] = "deterministic"
         if a.llm:
             try:

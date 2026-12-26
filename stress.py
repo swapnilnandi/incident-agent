@@ -1,5 +1,5 @@
 """Randomised stress test: new topologies, rephrased errors, red herrings. Run: python stress.py [seed] [n]"""
-import random, sys, json
+import random, sys
 import engine, simulator as platform
 
 PHRASES = {  # wordings deliberately different from knowledge.json where possible

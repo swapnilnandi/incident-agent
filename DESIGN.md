@@ -10,6 +10,7 @@ Signal → dependency walk upstream of the alert → logs (-6h to +1h), changes 
 | engine.py | Reusable investigation loop and scoring |
 | knowledge.json | Failure classes as data |
 | playbooks.json | Remediation templates per class (action, risks, validation, rollback, owner) |
+| normalize.py | Converts other field names and graph formats to the canonical shape |
 | remediation.py | Builds the recommendation from the diagnosis, evidence and dependency graph; fingerprints the package |
 | llm.py | Optional model-driven investigation with a citation verifier |
 | report.py | JSON and Markdown approval package |
@@ -30,10 +31,13 @@ The playbook for the diagnosed class gives the action, risks, validation and rol
 - No incident IDs or expected answers are read by the agent.
 
 ## Evaluation
-12 hand-written incidents (9 failure classes, false alarm, weak evidence, prompt injection) and a random generator (`stress.py`): 300 of 300 and 500 of 500 correct on seeds not used to tune. Both were written by the same author as the rules.
+12 hand-written incidents (9 failure classes, false alarm, weak evidence, prompt injection) and a random generator (`stress.py`): 300 of 300 and 500 of 500 correct on seeds not used to tune. An adversarial generator (`adv.py`: two failures, decoys, poisoned logs, format variants) scored about 99.5% on 1,200 unseen cases. Both were written by the same author as the rules.
 
 ## Robustness
-Timestamps with Z or offsets and level names such as critical or warning are normalised. Log lines that report a resolved problem (retry succeeded) are ignored. Lines that address a reader or model are quarantined, listed as flagged content and never used as evidence; change summaries are truncated and screened before they appear in a package. Among near-equal hypotheses the earliest is preferred. Other hypotheses above the threshold are listed as secondary findings (concurrent failures). More secret formats are masked (bearer tokens, JWTs, cloud keys, private keys, phone numbers).
+Timestamps with Z or offsets and level names such as critical or warning are normalised. Log lines that report a resolved problem (retry succeeded) are ignored. Lines that address a reader or model are quarantined, listed as flagged content and never used as evidence; change summaries are truncated and screened before they appear in a package. Among near-equal hypotheses the earliest is preferred (+0.08). Other hypotheses above the threshold are listed as secondary findings (concurrent failures). More secret formats are masked (bearer tokens, JWTs, cloud keys, private keys, phone numbers).
+
+## Input formats and the LLM path
+`normalize.py` maps common field names to the canonical shape, so differently shaped incident data still works. `test_extra.py` runs the LLM mode against a local fake OpenAI-compatible server to check the real HTTP path, retries on malformed JSON, unknown tool names, and rejection of invented or off-target citations. It has not been run against a hosted model.
 
 ## Known gaps
 Simulated platform; keyword-based patterns; heuristic confidence; LLM path not yet run against a real model.

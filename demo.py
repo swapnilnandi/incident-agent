@@ -26,7 +26,14 @@ print("\nRECOMMENDATION:", result["recommendation"]["action"])
 for k in ("risks", "validation", "rollback"):
     print(k.upper()); [print("  -", x) for x in result["recommendation"][k]]
 print("\nFull package: outputs/%s.md and .json | fingerprint %s" % (name, result["package_sha256"][:16]))
-ans = input("\nHuman decision [approve / reject / send_back]: ").strip().lower() if sys.stdin.isatty() else "send_back"
-if ans in ("approve", "reject", "send_back"):
-    decide.record(name, ans, "recorded in demo"); print("Recorded. The agent stops here: nothing was applied.")
+if result["missing_evidence"]:
+    print("MISSING EVIDENCE"); [print("  -", x) for x in result["missing_evidence"]]
+if not sys.stdin.isatty():
+    print("\nNo human is at the keyboard, so NO decision was recorded. Record one with: python decide.py %s approve|reject|send_back" % name)
+else:
+    ans = input("\nHuman decision [approve / reject / send_back]: ").strip().lower()
+    if ans in ("approve", "reject", "send_back"):
+        decide.record(name, ans, "recorded in demo"); print("Recorded. The agent stops here: nothing was applied.")
+    else:
+        print("No valid decision entered; nothing recorded. The agent applied no change.")
 server.shutdown()

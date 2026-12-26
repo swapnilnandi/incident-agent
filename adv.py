@@ -1,5 +1,5 @@
 """Adversarial test: python adv.py [seed] [n]. Mutates random incidents with realistic complications."""
-import random, sys, copy
+import random, sys
 import engine, remediation, stress, simulator as platform
 
 DECOY = "429 rate limit hit, retry succeeded"

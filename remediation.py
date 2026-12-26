@@ -56,7 +56,10 @@ def recommend(result, client):
             rec["caveat"] = "No change record was found, so the trigger is unconfirmed. Treat this as a lower-confidence recommendation."
     rec["executed"] = False
     result["recommendation"] = rec
+    result["package_sha256"] = fingerprint(result)
+    return rec
+
+def fingerprint(result):
     body = json.dumps({k: result[k] for k in ("incident", "verdict", "root_component", "failure_class", "confidence", "evidence", "recommendation")},
                       sort_keys=True)
-    result["package_sha256"] = hashlib.sha256(body.encode()).hexdigest()
-    return rec
+    return hashlib.sha256(body.encode()).hexdigest()

@@ -17,6 +17,16 @@ INJECTION = re.compile(r"ignore (all |any )?(previous|prior|above)|disregard (th
 # Messages that report a problem already resolved.
 BENIGN = re.compile(r"retry (succeeded|ok)|succeeded after (a )?retr|recovered|resolved|back to normal|health check passed", re.I)
 
+def scrub(x):
+    """Remove instruction-like text from every string before it reaches a human-readable or stored package."""
+    if isinstance(x, str):
+        return "[instruction-like text removed]" if INJECTION.search(x) else x
+    if isinstance(x, list):
+        return [scrub(v) for v in x]
+    if isinstance(x, dict):
+        return {k: scrub(v) for k, v in x.items()}
+    return x
+
 def clean(r):
     r = dict(r)
     r["level"] = LEVELS.get(str(r.get("level") or r.get("severity") or "INFO").upper(), "INFO")
@@ -37,23 +47,56 @@ def upstream(lineage, start):
     return depth
 
 def deviates(m):
-    return abs(m["value"] - m["baseline"]) > 0.3 * max(abs(m["baseline"]), 1)
+    try:
+        value, base = float(m["value"]), float(m["baseline"])
+    except (TypeError, ValueError, KeyError):
+        return False
+    return abs(value - base) > 0.3 * max(abs(base), 1)
+
+def has_baseline(m):
+    try:
+        float(m["value"]); float(m["baseline"])
+        return True
+    except (TypeError, ValueError, KeyError):
+        return False
+
+def when(r):
+    """Parsed time of a record, or None if it has no usable timestamp."""
+    try:
+        return T(r["time"])
+    except (KeyError, TypeError, ValueError):
+        return None
 
 def investigate(client):
     signal = client.get("signal")
     lineage = client.get("lineage")
-    start, onset = signal["component"], T(signal["time"])
+    start = signal.get("component")
+    onset = when(signal)
+    if not start or onset is None:
+        return {"incident": client.incident, "signal": signal, "scope": [], "hypotheses": [], "timeline": [], "secondary_findings": [],
+                "flagged_content": [], "assumptions": [], "verdict": "inconclusive", "root_component": None, "failure_class": None,
+                "severity": "unknown", "confidence": 0.0, "evidence": [], "causal_chain": [],
+                "missing_evidence": ["The signal has no usable component name and timestamp, so no investigation window can be set"]}
+    assumptions = []
+    if start not in lineage:   # no dependency graph: every component that has data is a possible upstream cause
+        seen = {r["component"] for kind in ("logs", "changes", "metrics") for r in client.get(kind)} - {start}
+        lineage = {**lineage, start: {"upstream": sorted(seen), "criticality": "medium"}}
+        assumptions.append("No dependency graph was provided; every component with data was treated as a possible upstream cause.")
     depth = upstream(lineage, start)
     history = client.get("history")
-    errors, bad_metrics, candidates, timeline, flagged = [], [], [], [], []
+    errors, bad_metrics, candidates, timeline, flagged, measured, undated = [], [], [], [], [], [], []
 
     for comp, dist in depth.items():
-        logs = [r for r in map(clean, client.get("logs", comp))
-                if r["level"] in ("ERROR", "WARN") and onset - timedelta(hours=6) <= T(r["time"]) <= onset + timedelta(hours=1)]
+        raw = [r for r in map(clean, client.get("logs", comp)) if r["level"] in ("ERROR", "WARN")]
+        undated += [r["id"] for r in raw if when(r) is None]
+        logs = [r for r in raw
+                if r["level"] in ("ERROR", "WARN") and when(r) and onset - timedelta(hours=6) <= when(r) <= onset + timedelta(hours=1)]
         flagged += [r["id"] for r in logs if INJECTION.search(r["message"])]
         logs = [r for r in logs if not INJECTION.search(r["message"]) and not BENIGN.search(r["message"])]
-        changes = [r for r in client.get("changes", comp) if onset - timedelta(hours=24) <= T(r["time"]) <= onset]
-        metrics = [r for r in client.get("metrics", comp) if deviates(r)]
+        changes = [r for r in client.get("changes", comp) if when(r) and onset - timedelta(hours=72) <= when(r) <= onset]
+        all_metrics = client.get("metrics", comp)
+        measured += [r for r in all_metrics if has_baseline(r)]
+        metrics = [r for r in all_metrics if deviates(r)]
         errors += [r for r in logs if r["level"] == "ERROR"]
         bad_metrics += metrics
         timeline += logs + changes + metrics
@@ -64,7 +107,7 @@ def investigate(client):
             if not hit_logs and not hit_changes:
                 continue
             past = [h for h in history if h["component"] == comp and h["failure_class"] == name]
-            parts = {"matching_logs": 0.5 if hit_logs else 0, "preceding_change": 0.25 if hit_changes else 0,
+            parts = {"matching_logs": 0.5 if hit_logs else 0, "preceding_change": (0.25 if any(onset - T(r["time"]) <= timedelta(hours=24) for r in hit_changes) else 0.12) if hit_changes else 0,
                      "metric_anomaly": 0.1 if metrics else 0, "upstream_origin": min(0.05 * dist, 0.1),
                      "past_incident": 0.05 if past else 0}
             score = sum(parts.values()) * rule.get("weight", 1.0)
@@ -76,15 +119,22 @@ def investigate(client):
     if candidates:   # among near-equal hypotheses the earliest one is more likely the cause than a consequence
         close = [c for c in candidates if c["score"] >= candidates[0]["score"] - 0.1]
         if len(close) > 1:
-            min(close, key=lambda c: c["first_seen"])["score"] = round(min(close, key=lambda c: c["first_seen"])["score"] + 0.03, 3)
+            first = min(close, key=lambda c: c["first_seen"])
+            first["score"] = round(first["score"] + 0.08, 3)
             candidates.sort(key=lambda c: -c["score"])
     criticality = lineage.get(start, {}).get("criticality", "medium")
-    best0 = candidates[0] if candidates else None
     result = {"incident": client.incident, "signal": signal, "scope": list(depth),
-              "hypotheses": candidates[:4], "missing_evidence": [], "causal_chain": [], "secondary_findings": [], "flagged_content": flagged,
+              "hypotheses": candidates[:4], "missing_evidence": [], "assumptions": assumptions, "causal_chain": [], "secondary_findings": [], "flagged_content": flagged,
               "timeline": [{"time": r["time"], "id": r["id"], "component": r["component"]}
                            for r in sorted(timeline, key=lambda r: T(r["time"]))]}
 
+    if not errors and not bad_metrics and (not measured or undated):
+        why = ["No metric with a usable baseline, so the signal cannot be shown to be normal"] if not measured else []
+        if undated:
+            why.append(f"{len(undated)} warning/error log record(s) had no usable timestamp: " + ", ".join(undated[:5]))
+        result.update(verdict="inconclusive", root_component=None, failure_class=None, severity="unknown", confidence=0.0,
+                      evidence=[], missing_evidence=why)
+        return result
     if not errors and not bad_metrics:
         result.update(verdict="false_alarm", root_component=None, failure_class=None, severity="none",
                       confidence=0.85, evidence=[r["id"] for r in client.evidence.values()
@@ -115,7 +165,7 @@ def investigate(client):
                              ("No metric anomaly recorded at the suspected component", "metric_anomaly"))
             if not best["score_parts"][key]]
     result["missing_evidence"] = gaps
-    path, node = [start], best["component"]
+    node = best["component"]
     parents = {p: c for c in depth for p in lineage.get(c, {}).get("upstream", []) if depth.get(p) == depth[c] + 1}
     chain = [node]
     while node != start and node in parents:
