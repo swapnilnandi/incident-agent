@@ -1,5 +1,5 @@
 import json, unittest, urllib.request, urllib.error
-import engine, llm
+import engine, llm, remediation, decide, stress, os, tempfile
 import simulator as platform
 from scenarios import INCIDENTS
 
@@ -32,6 +32,44 @@ class T(unittest.TestCase):
         self.assertTrue(llm.verify(final, c))
         final["evidence"] = ["LOG-999"]
         self.assertFalse(llm.verify(final, c))
+
+    def package(self, inc_id, incidents=None):
+        server, base = platform.serve(incidents or INCIDENTS)
+        try:
+            c = platform.Client(base, inc_id)
+            res = engine.investigate(c)
+            remediation.recommend(res, c)
+            return res, c
+        finally:
+            server.shutdown()
+    def test_every_package_complete(self):
+        for n in INCIDENTS:
+            rec = self.package(n)[0]["recommendation"]
+            for key in ("action", "risks", "impact", "validation", "rollback"):
+                self.assertTrue(rec[key], (n, key))
+            self.assertFalse(rec["executed"])
+    def test_weak_evidence_does_not_recommend_a_change(self):
+        res, _ = self.package("INC11_weak_evidence")
+        self.assertEqual(res["recommendation"]["type"], "gather_evidence")
+        res, _ = self.package("INC10_false_alarm")
+        self.assertEqual(res["recommendation"]["type"], "no_remediation")
+    def test_recommendation_cites_retrieved_evidence_only(self):
+        res, c = self.package("INC06")
+        self.assertTrue(set(res["recommendation"]["evidence_cited"]) <= set(c.evidence))
+        self.assertIn("CHG-1", res["recommendation"]["action"])
+    def test_random_incidents_get_complete_packages(self):
+        inc = {f"S{i}": stress.build(i) for i in range(40)}
+        for n in inc:
+            rec = self.package(n, inc)[0]["recommendation"]
+            self.assertTrue(rec["validation"] and rec["rollback"] and rec["risks"])
+    def test_decision_gate_applies_nothing(self):
+        cwd = os.getcwd(); d = tempfile.mkdtemp(); os.chdir(d); os.mkdir("outputs")
+        try:
+            open("outputs/X.json", "w").write(json.dumps({"package_sha256": "abc"}))
+            e = decide.record("X", "approve")
+            self.assertFalse(e["change_applied"])
+        finally:
+            os.chdir(cwd)
 
 if __name__ == "__main__":
     unittest.main()

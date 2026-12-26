@@ -1,26 +1,36 @@
 # Design document
 
 ## Flow
-Signal → dependency walk (upstream of the alert) → collect logs (-6h to +1h), changes (-24h), metrics, past incidents → one hypothesis per component and failure class → score → diagnose, false alarm, or inconclusive → approval package (human gate).
+Signal → dependency walk upstream of the alert → logs (-6h to +1h), changes (-24h), metrics, history → one hypothesis per component and failure class → score → verdict → recommendation → approval package → human decision.
 
-## Components
+## Files
 | File | Role |
 |---|---|
-| simulator.py | GET-only platform API, read client, masking, evidence IDs, trace |
-| engine.py | Reusable investigation loop |
-| knowledge.json | Failure classes as data; add an entry to support a new class |
-| llm.py | Optional model-driven investigation and citation verifier |
+| simulator.py | GET-only platform API; read client with masking, evidence IDs and trace |
+| engine.py | Reusable investigation loop and scoring |
+| knowledge.json | Failure classes as data |
+| playbooks.json | Remediation templates per class (action, risks, validation, rollback, owner) |
+| remediation.py | Builds the recommendation from the diagnosis, evidence and dependency graph; fingerprints the package |
+| llm.py | Optional model-driven investigation with a citation verifier |
 | report.py | JSON and Markdown approval package |
+| decide.py, demo.py | Human gate and live demo |
 
-## Scoring
-Matching log 0.50, preceding change 0.25, metric anomaly 0.10, distance upstream up to 0.10, past incident 0.05, times a class weight (0.8 for generic pipeline failures). Below 0.55: inconclusive. A rival within 0.10 lowers confidence by 0.15. No errors and no metric more than 30% from baseline: false alarm.
+## Diagnosis scoring
+Matching log 0.50, preceding change 0.25, metric anomaly 0.10, distance upstream up to 0.10, past incident 0.05, times a class weight. Below 0.45: inconclusive. A close rival lowers confidence by 0.15. Log lines that only describe an upstream consequence are ignored as causes. No errors and no metric more than 30% from baseline: false alarm.
+
+## Remediation
+The playbook for the diagnosed class gives the action, risks, validation and rollback. Specifics come from retrieved evidence: the cited change record is named in the action and the rollback, the cited metric becomes a validation target, and the affected components come from the dependency graph. Weak evidence gives no change, only a list of what to collect. A missing change record adds a caveat. Every package carries a SHA-256 fingerprint so a decision refers to exact content.
 
 ## Safety
-- Read-only: the client only issues GET and the simulator implements no write method.
+- Read-only: only GET requests exist; the simulator implements no write method; a test checks refusal.
+- No executor: no code path applies a change. `decide.py` only appends a decision with `change_applied: false`.
 - Data is never instruction: rules only pattern-match text; the LLM prompt marks tool results as untrusted.
-- Secrets, emails and long numbers are masked before the agent or model sees them (pattern-based, so not exhaustive).
-- Every report ends at PENDING_HUMAN_REVIEW.
+- Secrets, emails and long numbers are masked before the agent or model sees them (pattern-based, not exhaustive).
+- Every root-cause and recommendation claim cites IDs of records the agent retrieved (tested).
 - No incident IDs or expected answers are read by the agent.
 
-## Next (Level 02)
-Remediation with risk, impact, validation and rollback; real read-only connectors; wider evaluation.
+## Evaluation
+12 hand-written incidents (9 failure classes, false alarm, weak evidence, prompt injection) and a random generator (`stress.py`): 300 of 300 and 500 of 500 correct on seeds not used to tune. Both were written by the same author as the rules.
+
+## Known gaps
+Simulated platform; keyword-based patterns; heuristic confidence; LLM path not yet run against a real model.

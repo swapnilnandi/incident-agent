@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """One command: python run.py   (add --llm after setting LLM_* variables)"""
 import argparse, json, pathlib, time
-import engine, llm, report
+import engine, llm, report, remediation
 import simulator as platform
 from scenarios import INCIDENTS
 
@@ -39,6 +39,7 @@ def main():
                 client.trace += model_client.trace
             except Exception as e:
                 result["method"] = f"deterministic (LLM failed: {type(e).__name__})"
+        remediation.recommend(result, client)
         report.write(result, client, out)
         calls += sum("tool" in s for s in client.trace)
         (traces / f"{name}.jsonl").write_text("".join(json.dumps(s) + "\n" for s in client.trace))
