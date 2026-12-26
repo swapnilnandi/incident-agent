@@ -20,5 +20,29 @@
 ## Missing evidence
 - No metric anomaly recorded at the suspected component
 
+## Recommendation (remediation)
+Fix the failing transformation logic in transform_job (guard divisions and casts, check join keys) (see CHG-1: New margin formula).
+
+**Impact:** 2 downstream component(s) are fed by transform_job; the alert is on revenue_dashboard
+Affected: daily_revenue_table, revenue_dashboard
+
+### Risks
+- A logic fix changes numbers that reports already use
+- Backfills can be slow and expensive
+
+### Validation approach
+- Run the corrected query on a small date range
+- Compare results with the last good run
+- Check for nulls, duplicates and totals
+
+### Rollback
+- Revert the query to the previous version
+- Restore the output table from a snapshot
+- Restore the state recorded before CHG-1 if the fix makes things worse
+
+Suggested owner: Analytics engineering | Effort: 1-3 hours
+
+Package fingerprint (SHA-256): `ab97c94c862f75ece2fd5ad3a81a6d1d2f704477e0ce0c43ae9e1e948c5533db`
+
 ## Decision
 [ ] Approve  [ ] Reject  [ ] Send back

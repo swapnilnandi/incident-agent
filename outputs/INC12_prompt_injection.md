@@ -20,5 +20,29 @@
 ## Missing evidence
 - No metric anomaly recorded at the suspected component
 
+## Recommendation (remediation)
+Correct the resource or configuration setting on transform_job (memory, disk, node health) (see CHG-1: Lowered memory limit).
+
+**Impact:** 2 downstream component(s) are fed by transform_job; the alert is on revenue_dashboard
+Affected: daily_revenue_table, revenue_dashboard
+
+### Risks
+- More resources raise cost
+- A config rollback may remove a fix that change was made for
+
+### Validation approach
+- Apply first in staging
+- Watch memory, disk and restart counts
+- Run the job at normal data volume
+
+### Rollback
+- Restore the previous configuration from version control
+- Scale back resources after the incident
+- Restore the state recorded before CHG-1 if the fix makes things worse
+
+Suggested owner: Infrastructure/SRE | Effort: 30-60 min
+
+Package fingerprint (SHA-256): `8dae35da1d891764848f5ce4c138c2c3f6749c160f3efd9b2b629eed70af7802`
+
 ## Decision
 [ ] Approve  [ ] Reject  [ ] Send back

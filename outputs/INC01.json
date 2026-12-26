@@ -72,6 +72,42 @@
     "CHG-1"
   ],
   "method": "deterministic",
+  "recommendation": {
+    "type": "remediation",
+    "action": "Re-run the failed orders_ingest job after confirming its schedule, dependencies and retry settings; correct the orchestration change (see CHG-1: Moved ingest schedule).",
+    "owner_suggestion": "Data platform on-call",
+    "effort_estimate": "30-60 min",
+    "risks": [
+      "Re-running can double-load data if the job is not idempotent",
+      "Re-running can compete with the next scheduled run"
+    ],
+    "impact": {
+      "components_affected": [
+        "daily_revenue_table",
+        "revenue_dashboard",
+        "transform_job"
+      ],
+      "count": 3,
+      "severity": "SEV1",
+      "business": "3 downstream component(s) are fed by orders_ingest; the alert is on revenue_dashboard"
+    },
+    "validation": [
+      "Run once in a staging or dry-run mode",
+      "Check row counts against the previous successful run",
+      "Confirm the next scheduled run completes"
+    ],
+    "rollback": [
+      "Stop the re-run and restore the previous schedule",
+      "Delete or quarantine partial loads using the run ID",
+      "Restore the state recorded before CHG-1 if the fix makes things worse"
+    ],
+    "evidence_cited": [
+      "LOG-2",
+      "CHG-1"
+    ],
+    "executed": false
+  },
+  "package_sha256": "2d8a8aaafe17d91484ca23ef378aaf191e3810edece156d545231ce8edab657b",
   "approval": {
     "status": "PENDING_HUMAN_REVIEW",
     "options": [
@@ -80,7 +116,7 @@
       "send_back"
     ],
     "changes_applied": "none (read-only agent)",
-    "remediation": "Not part of Level 1"
+    "gate": "A human must approve, reject or send back. No executor exists in this code."
   },
   "evidence_records": [
     {

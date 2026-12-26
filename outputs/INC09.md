@@ -20,5 +20,29 @@
 ## Missing evidence
 - No metric anomaly recorded at the suspected component
 
+## Recommendation (remediation)
+Fix or revert the defective code in transform_job; add a regression test for the failing input (see CHG-1: Refactored currency parser).
+
+**Impact:** 2 downstream component(s) are fed by transform_job; the alert is on revenue_dashboard
+Affected: daily_revenue_table, revenue_dashboard
+
+### Risks
+- A hotfix has had less review
+- Reverting can remove other changes released with it
+
+### Validation approach
+- Reproduce the failure in a test
+- Run the full test suite
+- Deploy to staging and replay the failing input
+
+### Rollback
+- Redeploy the previous release
+- Feature-flag the change off if available
+- Restore the state recorded before CHG-1 if the fix makes things worse
+
+Suggested owner: Service code owner | Effort: 1-4 hours
+
+Package fingerprint (SHA-256): `abbe14291d743579c77f5d4d1c96cf5a91f2450d23d26a6d65c507123fa8afdc`
+
 ## Decision
 [ ] Approve  [ ] Reject  [ ] Send back

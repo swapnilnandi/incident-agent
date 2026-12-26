@@ -71,6 +71,41 @@
     "CHG-1"
   ],
   "method": "deterministic",
+  "recommendation": {
+    "type": "remediation",
+    "action": "Fix or revert the defective code in transform_job; add a regression test for the failing input (see CHG-1: Refactored currency parser).",
+    "owner_suggestion": "Service code owner",
+    "effort_estimate": "1-4 hours",
+    "risks": [
+      "A hotfix has had less review",
+      "Reverting can remove other changes released with it"
+    ],
+    "impact": {
+      "components_affected": [
+        "daily_revenue_table",
+        "revenue_dashboard"
+      ],
+      "count": 2,
+      "severity": "SEV1",
+      "business": "2 downstream component(s) are fed by transform_job; the alert is on revenue_dashboard"
+    },
+    "validation": [
+      "Reproduce the failure in a test",
+      "Run the full test suite",
+      "Deploy to staging and replay the failing input"
+    ],
+    "rollback": [
+      "Redeploy the previous release",
+      "Feature-flag the change off if available",
+      "Restore the state recorded before CHG-1 if the fix makes things worse"
+    ],
+    "evidence_cited": [
+      "LOG-2",
+      "CHG-1"
+    ],
+    "executed": false
+  },
+  "package_sha256": "abbe14291d743579c77f5d4d1c96cf5a91f2450d23d26a6d65c507123fa8afdc",
   "approval": {
     "status": "PENDING_HUMAN_REVIEW",
     "options": [
@@ -79,7 +114,7 @@
       "send_back"
     ],
     "changes_applied": "none (read-only agent)",
-    "remediation": "Not part of Level 1"
+    "gate": "A human must approve, reject or send back. No executor exists in this code."
   },
   "evidence_records": [
     {

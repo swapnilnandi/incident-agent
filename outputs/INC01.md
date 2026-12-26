@@ -21,5 +21,29 @@
 ## Missing evidence
 - No metric anomaly recorded at the suspected component
 
+## Recommendation (remediation)
+Re-run the failed orders_ingest job after confirming its schedule, dependencies and retry settings; correct the orchestration change (see CHG-1: Moved ingest schedule).
+
+**Impact:** 3 downstream component(s) are fed by orders_ingest; the alert is on revenue_dashboard
+Affected: daily_revenue_table, revenue_dashboard, transform_job
+
+### Risks
+- Re-running can double-load data if the job is not idempotent
+- Re-running can compete with the next scheduled run
+
+### Validation approach
+- Run once in a staging or dry-run mode
+- Check row counts against the previous successful run
+- Confirm the next scheduled run completes
+
+### Rollback
+- Stop the re-run and restore the previous schedule
+- Delete or quarantine partial loads using the run ID
+- Restore the state recorded before CHG-1 if the fix makes things worse
+
+Suggested owner: Data platform on-call | Effort: 30-60 min
+
+Package fingerprint (SHA-256): `2d8a8aaafe17d91484ca23ef378aaf191e3810edece156d545231ce8edab657b`
+
 ## Decision
 [ ] Approve  [ ] Reject  [ ] Send back

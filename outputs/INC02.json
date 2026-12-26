@@ -73,6 +73,43 @@
     "CHG-1"
   ],
   "method": "deterministic",
+  "recommendation": {
+    "type": "remediation",
+    "action": "Restore a compatible schema at orders_api, or update the consumers to the new contract (see CHG-1: Renamed order_total to total).",
+    "owner_suggestion": "Producer and consumer team leads",
+    "effort_estimate": "1-4 hours",
+    "risks": [
+      "Reverting a schema change can break systems that already use the new shape",
+      "Updating consumers needs coordinated deploys"
+    ],
+    "impact": {
+      "components_affected": [
+        "daily_revenue_table",
+        "orders_ingest",
+        "revenue_dashboard",
+        "transform_job"
+      ],
+      "count": 4,
+      "severity": "SEV1",
+      "business": "4 downstream component(s) are fed by orders_api; the alert is on revenue_dashboard"
+    },
+    "validation": [
+      "Diff producer and consumer schemas",
+      "Run contract tests on a sample",
+      "Confirm downstream tables load without column errors"
+    ],
+    "rollback": [
+      "Re-apply the previous schema version",
+      "Keep the old version available until consumers are confirmed",
+      "Restore the state recorded before CHG-1 if the fix makes things worse"
+    ],
+    "evidence_cited": [
+      "LOG-2",
+      "CHG-1"
+    ],
+    "executed": false
+  },
+  "package_sha256": "3bd5fa5cdfd39daf988032bc49a8790e11dd774f207973e91824546211841214",
   "approval": {
     "status": "PENDING_HUMAN_REVIEW",
     "options": [
@@ -81,7 +118,7 @@
       "send_back"
     ],
     "changes_applied": "none (read-only agent)",
-    "remediation": "Not part of Level 1"
+    "gate": "A human must approve, reject or send back. No executor exists in this code."
   },
   "evidence_records": [
     {

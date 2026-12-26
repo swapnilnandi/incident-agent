@@ -73,6 +73,43 @@
     "CHG-1"
   ],
   "method": "deterministic",
+  "recommendation": {
+    "type": "remediation",
+    "action": "Reduce the load or add backoff for the dependency used by orders_api; agree limits with the dependency owner (see CHG-1: Polling interval 60s to 1s).",
+    "owner_suggestion": "Integration owner",
+    "effort_estimate": "30-90 min",
+    "risks": [
+      "Slower polling delays data",
+      "Backoff can mask a real outage"
+    ],
+    "impact": {
+      "components_affected": [
+        "daily_revenue_table",
+        "orders_ingest",
+        "revenue_dashboard",
+        "transform_job"
+      ],
+      "count": 4,
+      "severity": "SEV1",
+      "business": "4 downstream component(s) are fed by orders_api; the alert is on revenue_dashboard"
+    },
+    "validation": [
+      "Check the dependency's rate-limit headers",
+      "Run a controlled test at the new rate",
+      "Confirm no further 429/5xx responses over a cycle"
+    ],
+    "rollback": [
+      "Restore the previous polling interval",
+      "Disable the new retry policy",
+      "Restore the state recorded before CHG-1 if the fix makes things worse"
+    ],
+    "evidence_cited": [
+      "LOG-2",
+      "CHG-1"
+    ],
+    "executed": false
+  },
+  "package_sha256": "699148d65b3b3354b5e38993aded760b59d4f635884986b8576dc9bf0023ef96",
   "approval": {
     "status": "PENDING_HUMAN_REVIEW",
     "options": [
@@ -81,7 +118,7 @@
       "send_back"
     ],
     "changes_applied": "none (read-only agent)",
-    "remediation": "Not part of Level 1"
+    "gate": "A human must approve, reject or send back. No executor exists in this code."
   },
   "evidence_records": [
     {

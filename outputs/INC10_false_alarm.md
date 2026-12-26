@@ -15,5 +15,21 @@
 
 ## Missing evidence
 
+## Recommendation (no_remediation)
+No change. Close the alert and review the alert threshold with its owner.
+
+**Impact:** None expected
+
+### Risks
+- Closing a real incident by mistake if evidence is incomplete
+
+### Validation approach
+- Re-check the metric after one more schedule cycle
+
+### Rollback
+- Not applicable: nothing is changed
+
+Package fingerprint (SHA-256): `049a0fdb076c3a39f1265ce302cbf76acb5649bbb72a9af041a5c7bd45082d2b`
+
 ## Decision
 [ ] Approve  [ ] Reject  [ ] Send back

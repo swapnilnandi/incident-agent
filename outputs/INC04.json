@@ -70,6 +70,40 @@
     "CHG-1"
   ],
   "method": "deterministic",
+  "recommendation": {
+    "type": "remediation",
+    "action": "Check the provider status and the configuration of daily_revenue_table (region, quota, limits); correct the setting (see CHG-1: Moved dataset region) or wait out the provider incident.",
+    "owner_suggestion": "Cloud/platform team",
+    "effort_estimate": "30 min - 2 hours",
+    "risks": [
+      "A quota or region change can raise cost",
+      "Failing over to another region can cause stale or split data"
+    ],
+    "impact": {
+      "components_affected": [
+        "revenue_dashboard"
+      ],
+      "count": 1,
+      "severity": "SEV1",
+      "business": "1 downstream component(s) are fed by daily_revenue_table; the alert is on revenue_dashboard"
+    },
+    "validation": [
+      "Confirm provider health",
+      "Send a test request to the service",
+      "Watch error rate for one full schedule cycle"
+    ],
+    "rollback": [
+      "Restore the previous quota or region setting",
+      "Switch traffic back to the original region",
+      "Restore the state recorded before CHG-1 if the fix makes things worse"
+    ],
+    "evidence_cited": [
+      "LOG-2",
+      "CHG-1"
+    ],
+    "executed": false
+  },
+  "package_sha256": "6a61a4acc9859bc9380e4cc058a1334c231bf73607749f45def0413f38eb3bf8",
   "approval": {
     "status": "PENDING_HUMAN_REVIEW",
     "options": [
@@ -78,7 +112,7 @@
       "send_back"
     ],
     "changes_applied": "none (read-only agent)",
-    "remediation": "Not part of Level 1"
+    "gate": "A human must approve, reject or send back. No executor exists in this code."
   },
   "evidence_records": [
     {

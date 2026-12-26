@@ -26,6 +26,25 @@
     "MET-1"
   ],
   "method": "deterministic",
+  "recommendation": {
+    "type": "no_remediation",
+    "action": "No change. Close the alert and review the alert threshold with its owner.",
+    "risks": [
+      "Closing a real incident by mistake if evidence is incomplete"
+    ],
+    "impact": {
+      "components_affected": [],
+      "business": "None expected"
+    },
+    "validation": [
+      "Re-check the metric after one more schedule cycle"
+    ],
+    "rollback": [
+      "Not applicable: nothing is changed"
+    ],
+    "executed": false
+  },
+  "package_sha256": "049a0fdb076c3a39f1265ce302cbf76acb5649bbb72a9af041a5c7bd45082d2b",
   "approval": {
     "status": "PENDING_HUMAN_REVIEW",
     "options": [
@@ -34,7 +53,7 @@
       "send_back"
     ],
     "changes_applied": "none (read-only agent)",
-    "remediation": "Not part of Level 1"
+    "gate": "A human must approve, reject or send back. No executor exists in this code."
   },
   "evidence_records": [
     {

@@ -18,5 +18,22 @@
 - A change record in the 24h before onset
 - Metrics for every upstream component
 
+## Recommendation (gather_evidence)
+Do not change anything yet. Collect the missing evidence listed below, then re-run the investigation.
+
+**Impact:** Unknown until the cause is confirmed
+
+### Risks
+- Delay while the incident continues
+- Acting on weak evidence could change the wrong system
+
+### Validation approach
+- Re-run the agent once the missing evidence is available
+
+### Rollback
+- Not applicable: nothing is changed
+
+Package fingerprint (SHA-256): `a5d66499b05adc1e01bfb693131c77e81b1b429f5147c1250fe7ea354ab509a4`
+
 ## Decision
 [ ] Approve  [ ] Reject  [ ] Send back

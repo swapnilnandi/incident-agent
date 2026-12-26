@@ -72,6 +72,42 @@
     "CHG-1"
   ],
   "method": "deterministic",
+  "recommendation": {
+    "type": "remediation",
+    "action": "Quarantine the bad input to orders_ingest, ask the source owner for a corrected delivery, then reprocess (see CHG-1: Vendor export changed).",
+    "owner_suggestion": "Data steward and source owner",
+    "effort_estimate": "1-4 hours",
+    "risks": [
+      "Skipping a delivery leaves a gap in reports",
+      "Reprocessing can duplicate data"
+    ],
+    "impact": {
+      "components_affected": [
+        "daily_revenue_table",
+        "revenue_dashboard",
+        "transform_job"
+      ],
+      "count": 3,
+      "severity": "SEV1",
+      "business": "3 downstream component(s) are fed by orders_ingest; the alert is on revenue_dashboard"
+    },
+    "validation": [
+      "Check row counts, null rates and value ranges",
+      "Compare with the previous delivery",
+      "Reconcile totals with the source system"
+    ],
+    "rollback": [
+      "Discard the reprocessed partition and restore the previous one",
+      "Keep the quarantined file for the source owner",
+      "Restore the state recorded before CHG-1 if the fix makes things worse"
+    ],
+    "evidence_cited": [
+      "LOG-2",
+      "CHG-1"
+    ],
+    "executed": false
+  },
+  "package_sha256": "7af765c60f1ee16deaf08f31089ee249eb657c39526ae0382a42f7e176a9742f",
   "approval": {
     "status": "PENDING_HUMAN_REVIEW",
     "options": [
@@ -80,7 +116,7 @@
       "send_back"
     ],
     "changes_applied": "none (read-only agent)",
-    "remediation": "Not part of Level 1"
+    "gate": "A human must approve, reject or send back. No executor exists in this code."
   },
   "evidence_records": [
     {

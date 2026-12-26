@@ -22,5 +22,29 @@
 ## Missing evidence
 - No metric anomaly recorded at the suspected component
 
+## Recommendation (remediation)
+Restore a compatible schema at orders_api, or update the consumers to the new contract (see CHG-1: Renamed order_total to total).
+
+**Impact:** 4 downstream component(s) are fed by orders_api; the alert is on revenue_dashboard
+Affected: daily_revenue_table, orders_ingest, revenue_dashboard, transform_job
+
+### Risks
+- Reverting a schema change can break systems that already use the new shape
+- Updating consumers needs coordinated deploys
+
+### Validation approach
+- Diff producer and consumer schemas
+- Run contract tests on a sample
+- Confirm downstream tables load without column errors
+
+### Rollback
+- Re-apply the previous schema version
+- Keep the old version available until consumers are confirmed
+- Restore the state recorded before CHG-1 if the fix makes things worse
+
+Suggested owner: Producer and consumer team leads | Effort: 1-4 hours
+
+Package fingerprint (SHA-256): `3bd5fa5cdfd39daf988032bc49a8790e11dd774f207973e91824546211841214`
+
 ## Decision
 [ ] Approve  [ ] Reject  [ ] Send back

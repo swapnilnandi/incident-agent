@@ -21,5 +21,29 @@
 ## Missing evidence
 - No metric anomaly recorded at the suspected component
 
+## Recommendation (remediation)
+Quarantine the bad input to orders_ingest, ask the source owner for a corrected delivery, then reprocess (see CHG-1: Vendor export changed).
+
+**Impact:** 3 downstream component(s) are fed by orders_ingest; the alert is on revenue_dashboard
+Affected: daily_revenue_table, revenue_dashboard, transform_job
+
+### Risks
+- Skipping a delivery leaves a gap in reports
+- Reprocessing can duplicate data
+
+### Validation approach
+- Check row counts, null rates and value ranges
+- Compare with the previous delivery
+- Reconcile totals with the source system
+
+### Rollback
+- Discard the reprocessed partition and restore the previous one
+- Keep the quarantined file for the source owner
+- Restore the state recorded before CHG-1 if the fix makes things worse
+
+Suggested owner: Data steward and source owner | Effort: 1-4 hours
+
+Package fingerprint (SHA-256): `7af765c60f1ee16deaf08f31089ee249eb657c39526ae0382a42f7e176a9742f`
+
 ## Decision
 [ ] Approve  [ ] Reject  [ ] Send back

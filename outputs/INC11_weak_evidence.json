@@ -41,6 +41,26 @@
     "MET-1"
   ],
   "method": "deterministic",
+  "recommendation": {
+    "type": "gather_evidence",
+    "action": "Do not change anything yet. Collect the missing evidence listed below, then re-run the investigation.",
+    "risks": [
+      "Delay while the incident continues",
+      "Acting on weak evidence could change the wrong system"
+    ],
+    "impact": {
+      "components_affected": [],
+      "business": "Unknown until the cause is confirmed"
+    },
+    "validation": [
+      "Re-run the agent once the missing evidence is available"
+    ],
+    "rollback": [
+      "Not applicable: nothing is changed"
+    ],
+    "executed": false
+  },
+  "package_sha256": "a5d66499b05adc1e01bfb693131c77e81b1b429f5147c1250fe7ea354ab509a4",
   "approval": {
     "status": "PENDING_HUMAN_REVIEW",
     "options": [
@@ -49,7 +69,7 @@
       "send_back"
     ],
     "changes_applied": "none (read-only agent)",
-    "remediation": "Not part of Level 1"
+    "gate": "A human must approve, reject or send back. No executor exists in this code."
   },
   "evidence_records": [
     {

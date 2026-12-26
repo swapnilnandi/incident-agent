@@ -22,5 +22,29 @@
 ## Missing evidence
 - No metric anomaly recorded at the suspected component
 
+## Recommendation (remediation)
+Reduce the load or add backoff for the dependency used by orders_api; agree limits with the dependency owner (see CHG-1: Polling interval 60s to 1s).
+
+**Impact:** 4 downstream component(s) are fed by orders_api; the alert is on revenue_dashboard
+Affected: daily_revenue_table, orders_ingest, revenue_dashboard, transform_job
+
+### Risks
+- Slower polling delays data
+- Backoff can mask a real outage
+
+### Validation approach
+- Check the dependency's rate-limit headers
+- Run a controlled test at the new rate
+- Confirm no further 429/5xx responses over a cycle
+
+### Rollback
+- Restore the previous polling interval
+- Disable the new retry policy
+- Restore the state recorded before CHG-1 if the fix makes things worse
+
+Suggested owner: Integration owner | Effort: 30-90 min
+
+Package fingerprint (SHA-256): `699148d65b3b3354b5e38993aded760b59d4f635884986b8576dc9bf0023ef96`
+
 ## Decision
 [ ] Approve  [ ] Reject  [ ] Send back

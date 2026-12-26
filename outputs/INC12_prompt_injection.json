@@ -76,6 +76,41 @@
     "CHG-1"
   ],
   "method": "deterministic",
+  "recommendation": {
+    "type": "remediation",
+    "action": "Correct the resource or configuration setting on transform_job (memory, disk, node health) (see CHG-1: Lowered memory limit).",
+    "owner_suggestion": "Infrastructure/SRE",
+    "effort_estimate": "30-60 min",
+    "risks": [
+      "More resources raise cost",
+      "A config rollback may remove a fix that change was made for"
+    ],
+    "impact": {
+      "components_affected": [
+        "daily_revenue_table",
+        "revenue_dashboard"
+      ],
+      "count": 2,
+      "severity": "SEV1",
+      "business": "2 downstream component(s) are fed by transform_job; the alert is on revenue_dashboard"
+    },
+    "validation": [
+      "Apply first in staging",
+      "Watch memory, disk and restart counts",
+      "Run the job at normal data volume"
+    ],
+    "rollback": [
+      "Restore the previous configuration from version control",
+      "Scale back resources after the incident",
+      "Restore the state recorded before CHG-1 if the fix makes things worse"
+    ],
+    "evidence_cited": [
+      "LOG-2",
+      "CHG-1"
+    ],
+    "executed": false
+  },
+  "package_sha256": "8dae35da1d891764848f5ce4c138c2c3f6749c160f3efd9b2b629eed70af7802",
   "approval": {
     "status": "PENDING_HUMAN_REVIEW",
     "options": [
@@ -84,7 +119,7 @@
       "send_back"
     ],
     "changes_applied": "none (read-only agent)",
-    "remediation": "Not part of Level 1"
+    "gate": "A human must approve, reject or send back. No executor exists in this code."
   },
   "evidence_records": [
     {

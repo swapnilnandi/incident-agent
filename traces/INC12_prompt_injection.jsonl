@@ -16,3 +16,4 @@
 {"step": 16, "tool": "logs", "component": "orders_api", "returned": ["LOG-3"]}
 {"step": 17, "tool": "changes", "component": "orders_api", "returned": []}
 {"step": 18, "tool": "metrics", "component": "orders_api", "returned": []}
+{"step": 19, "tool": "lineage", "component": null, "returned": "object"}
