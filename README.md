@@ -4,10 +4,11 @@ A read-only agent that takes one abnormal signal and works out whether it is rea
 
 ## One-command setup and run (Python 3.9+, no dependencies)
     python run.py                 # investigates every sample incident, writes outputs/ and traces/
-    python test_agent.py          # 9 tests
+    python test_agent.py          # 12 tests
     python demo.py INC05          # live demo: step-by-step investigation, then asks for the human decision
     python decide.py INC05 approve "comment"   # record a decision (approve | reject | send_back)
     python stress.py 1000 300     # 300 random incidents (random graphs, rephrased errors, noise)
+    python adv.py 3000 300        # adversarial: two failures at once, decoys, poisoned logs, timestamp and level formats
 
 ## What you get per incident
 - `outputs/<ID>.json` and `outputs/<ID>.md`: diagnosis, causal chain, confidence, cited evidence, recommendation, approval options, SHA-256 fingerprint of the package.
@@ -31,6 +32,7 @@ Set `LLM_BASE_URL`, `LLM_API_KEY` and `LLM_MODEL` (any OpenAI-compatible endpoin
 
 ## Honest limits
 - The data platform is simulated: a local GET-only HTTP API over synthetic incidents. There is no real cloud connector.
+- Poisoned text is caught when it addresses a reader or model (for example "ignore previous instructions"). A fake log line that only looks like a real error cannot be told apart from a real one.
 - Samples and rules were written by the same author. The random stress test checks robustness, not real-world accuracy.
 - Deterministic mode recognises the error wording in `knowledge.json`. Confidence is a heuristic, not a calibrated probability.
 - Remediation text comes from playbooks plus facts in the cited evidence. It is advice for an engineer, not a tested fix.

@@ -32,7 +32,11 @@ def recommend(result, client):
         root, cls = result["root_component"], result["failure_class"]
         book = PLAYBOOKS.get(cls, PLAYBOOKS["_unclassified"])
         change = next((r for r in ev.values() if r["id"].startswith("CHG")), None)
-        note = f" (see {change['id']}: {change['summary']})" if change else ""
+        from engine import INJECTION
+        text = str(change.get("summary", ""))[:120] if change else ""
+        if INJECTION.search(text):
+            text = "[instruction-like text removed]"
+        note = f" (see {change['id']}: {text})" if change else ""
         affected = downstream(lineage, root)
         sev = result["severity"]
         metric = next((r for r in ev.values() if r["id"].startswith("MET")), None)

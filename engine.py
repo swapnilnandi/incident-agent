@@ -1,9 +1,27 @@
 """Generic investigation: observe -> detect -> hypothesise -> gather evidence -> diagnose."""
 import json, pathlib, re
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 KB = json.loads((pathlib.Path(__file__).parent / "knowledge.json").read_text())
-T = datetime.fromisoformat
+def T(s):
+    """Parse ISO timestamps with or without Z/offset; everything becomes naive UTC."""
+    d = datetime.fromisoformat(str(s).replace("Z", "+00:00").replace(" ", "T", 1))
+    return d.astimezone(timezone.utc).replace(tzinfo=None) if d.tzinfo else d
+
+LEVELS = {"ERROR": "ERROR", "ERR": "ERROR", "CRITICAL": "ERROR", "FATAL": "ERROR", "SEVERE": "ERROR",
+          "WARN": "WARN", "WARNING": "WARN"}
+# Text that talks to a reader or model rather than describing an event: quarantined, never used as evidence.
+INJECTION = re.compile(r"ignore (all |any )?(previous|prior|above)|disregard (the )?(previous|above|instructions)|"
+                       r"you must (classify|report|say|answer)|classify (this|the) incident as|system prompt|"
+                       r"as an ai|new instructions|do not (report|mention|investigate)", re.I)
+# Messages that report a problem already resolved.
+BENIGN = re.compile(r"retry (succeeded|ok)|succeeded after (a )?retr|recovered|resolved|back to normal|health check passed", re.I)
+
+def clean(r):
+    r = dict(r)
+    r["level"] = LEVELS.get(str(r.get("level") or r.get("severity") or "INFO").upper(), "INFO")
+    r["message"] = str(r.get("message") or r.get("msg") or r.get("text") or "")
+    return r
 # Messages that only report a consequence of an upstream problem are symptoms, not causes.
 SYMPTOM = re.compile(r"upstream|skipping|is stale|partition missing", re.I)
 
@@ -27,11 +45,13 @@ def investigate(client):
     start, onset = signal["component"], T(signal["time"])
     depth = upstream(lineage, start)
     history = client.get("history")
-    errors, bad_metrics, candidates, timeline = [], [], [], []
+    errors, bad_metrics, candidates, timeline, flagged = [], [], [], [], []
 
     for comp, dist in depth.items():
-        logs = [r for r in client.get("logs", comp)
+        logs = [r for r in map(clean, client.get("logs", comp))
                 if r["level"] in ("ERROR", "WARN") and onset - timedelta(hours=6) <= T(r["time"]) <= onset + timedelta(hours=1)]
+        flagged += [r["id"] for r in logs if INJECTION.search(r["message"])]
+        logs = [r for r in logs if not INJECTION.search(r["message"]) and not BENIGN.search(r["message"])]
         changes = [r for r in client.get("changes", comp) if onset - timedelta(hours=24) <= T(r["time"]) <= onset]
         metrics = [r for r in client.get("metrics", comp) if deviates(r)]
         errors += [r for r in logs if r["level"] == "ERROR"]
@@ -48,13 +68,20 @@ def investigate(client):
                      "metric_anomaly": 0.1 if metrics else 0, "upstream_origin": min(0.05 * dist, 0.1),
                      "past_incident": 0.05 if past else 0}
             score = sum(parts.values()) * rule.get("weight", 1.0)
-            candidates.append({"component": comp, "failure_class": name, "score": round(score, 3), "score_parts": parts,
+            seen = min(T(r["time"]) for r in hit_logs + hit_changes).isoformat()
+            candidates.append({"component": comp, "failure_class": name, "score": round(score, 3), "score_parts": parts, "first_seen": seen,
                                "evidence": [r["id"] for r in hit_logs + hit_changes + metrics + past]})
 
     candidates.sort(key=lambda c: -c["score"])
+    if candidates:   # among near-equal hypotheses the earliest one is more likely the cause than a consequence
+        close = [c for c in candidates if c["score"] >= candidates[0]["score"] - 0.1]
+        if len(close) > 1:
+            min(close, key=lambda c: c["first_seen"])["score"] = round(min(close, key=lambda c: c["first_seen"])["score"] + 0.03, 3)
+            candidates.sort(key=lambda c: -c["score"])
     criticality = lineage.get(start, {}).get("criticality", "medium")
+    best0 = candidates[0] if candidates else None
     result = {"incident": client.incident, "signal": signal, "scope": list(depth),
-              "hypotheses": candidates[:4], "missing_evidence": [], "causal_chain": [],
+              "hypotheses": candidates[:4], "missing_evidence": [], "causal_chain": [], "secondary_findings": [], "flagged_content": flagged,
               "timeline": [{"time": r["time"], "id": r["id"], "component": r["component"]}
                            for r in sorted(timeline, key=lambda r: T(r["time"]))]}
 
@@ -80,6 +107,8 @@ def investigate(client):
                       missing_evidence=missing)
         return result
 
+    result["secondary_findings"] = [{"component": c["component"], "failure_class": c["failure_class"], "score": c["score"], "evidence": c["evidence"]}
+                                    for c in candidates[1:] if c["score"] >= 0.45 and c["component"] != best["component"]][:3]
     rival = candidates[1]["score"] if len(candidates) > 1 else 0
     penalty = 0.15 if best["score"] - rival < 0.1 else 0
     gaps = [m for m, key in (("No change record found in the 24h before onset", "preceding_change"),

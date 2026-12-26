@@ -15,6 +15,10 @@ def write(result, client, out):
              f"**Confidence:** {result['confidence']}  ", f"**Method:** {result['method']}", "",
              "## Causal chain"] + [f"{n}. {s}" for n, s in enumerate(result["causal_chain"], 1)]
     lines += ["", "## Evidence"] + [f"- `{r['id']}` {json.dumps(r)}" for r in result["evidence_records"]]
+    if result.get("secondary_findings"):
+        lines += ["", "## Other possible findings (review separately)"] + [f"- {s['failure_class']} at {s['component']} (score {s['score']}, evidence {', '.join(s['evidence'])})" for s in result["secondary_findings"]]
+    if result.get("flagged_content"):
+        lines += ["", "## Flagged content", "Instruction-like text was found in " + ", ".join(result["flagged_content"]) + ". It was ignored as evidence."]
     lines += ["", "## Missing evidence"] + [f"- {m}" for m in result["missing_evidence"]]
     rec = result["recommendation"]
     lines += ["", f"## Recommendation ({rec['type']})", rec["action"]]

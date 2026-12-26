@@ -3,7 +3,9 @@ import json, re, threading, urllib.request, urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 KINDS = ("signal", "lineage", "logs", "changes", "metrics", "history")
-MASKS = [(r"(?i)(password|passwd|secret|token|api[_-]?key)(\s*[=:]\s*)[^\s,;\"']+", r"\1\2***"),
+MASKS = [(r"(?i)bearer\s+[\w.~+/=-]{8,}", "Bearer ***"), (r"eyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]+", "***"), (r"AKIA[0-9A-Z]{16}", "***"),
+         (r"-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----", "***"), (r"\+\d{1,3}[\s-]?\d{10}", "***"),
+         (r"(?i)(password|passwd|secret|token|api[_-]?key)(\s*[=:]\s*)[^\s,;\"']+", r"\1\2***"),
          (r"[\w.+-]+@[\w-]+\.[\w.]+", "***@***"),
          (r"AIza[0-9A-Za-z_-]{20,}|sk-[0-9A-Za-z_-]{16,}", "***"),
          (r"\b\d{10,16}\b", "***")]

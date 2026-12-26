@@ -32,5 +32,8 @@ The playbook for the diagnosed class gives the action, risks, validation and rol
 ## Evaluation
 12 hand-written incidents (9 failure classes, false alarm, weak evidence, prompt injection) and a random generator (`stress.py`): 300 of 300 and 500 of 500 correct on seeds not used to tune. Both were written by the same author as the rules.
 
+## Robustness
+Timestamps with Z or offsets and level names such as critical or warning are normalised. Log lines that report a resolved problem (retry succeeded) are ignored. Lines that address a reader or model are quarantined, listed as flagged content and never used as evidence; change summaries are truncated and screened before they appear in a package. Among near-equal hypotheses the earliest is preferred. Other hypotheses above the threshold are listed as secondary findings (concurrent failures). More secret formats are masked (bearer tokens, JWTs, cloud keys, private keys, phone numbers).
+
 ## Known gaps
 Simulated platform; keyword-based patterns; heuristic confidence; LLM path not yet run against a real model.

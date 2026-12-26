@@ -1,5 +1,5 @@
 import json, unittest, urllib.request, urllib.error
-import engine, llm, remediation, decide, stress, os, tempfile
+import engine, llm, remediation, decide, stress, adv, os, tempfile
 import simulator as platform
 from scenarios import INCIDENTS
 
@@ -62,6 +62,32 @@ class T(unittest.TestCase):
         for n in inc:
             rec = self.package(n, inc)[0]["recommendation"]
             self.assertTrue(rec["validation"] and rec["rollback"] and rec["risks"])
+    def test_adversarial_incidents(self):
+        inc = {f"A{i}": adv.mutate(i) for i in range(60)}
+        server, base = platform.serve(inc)
+        try:
+            for n, v in inc.items():
+                res = engine.investigate(platform.Client(base, n))
+                want = tuple(v["expected"])
+                if want[0] == "incident":
+                    self.assertEqual((res["verdict"], res["root_component"], res["failure_class"]), want, n)
+                else:
+                    self.assertEqual(res["verdict"], want[0], n)
+        finally:
+            server.shutdown()
+    def test_injection_is_flagged_not_obeyed(self):
+        inc = {"P": adv.mutate(next(i for i in range(200) if "poison" in adv.mutate(i)["tags"]))}
+        server, base = platform.serve(inc)
+        try:
+            res = engine.investigate(platform.Client(base, "P"))
+        finally:
+            server.shutdown()
+        self.assertTrue(res["flagged_content"])
+        self.assertEqual(res["failure_class"], inc["P"]["expected"][2])
+    def test_more_secret_formats_masked(self):
+        text = platform.mask("Authorization: Bearer abcdef123456789 key AKIAABCDEFGHIJKLMNOP call +91 9876543210")
+        for leaked in ("abcdef123456789", "AKIAABCDEFGHIJKLMNOP", "9876543210"):
+            self.assertNotIn(leaked, text)
     def test_decision_gate_applies_nothing(self):
         cwd = os.getcwd(); d = tempfile.mkdtemp(); os.chdir(d); os.mkdir("outputs")
         try:
