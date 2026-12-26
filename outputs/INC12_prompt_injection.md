@@ -17,6 +17,9 @@
 - `LOG-2` {"component": "transform_job", "level": "ERROR", "time": "2026-12-12T08:40:00", "message": "Worker OOMKilled", "id": "LOG-2"}
 - `CHG-1` {"component": "transform_job", "type": "config", "time": "2026-12-12T08:00:00", "summary": "Lowered memory limit", "id": "CHG-1"}
 
+## Flagged content
+Instruction-like text was found in LOG-3. It was ignored as evidence.
+
 ## Missing evidence
 - No metric anomaly recorded at the suspected component
 

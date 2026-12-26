@@ -19,6 +19,8 @@
     "Metrics for every upstream component"
   ],
   "causal_chain": [],
+  "secondary_findings": [],
+  "flagged_content": [],
   "timeline": [
     {
       "time": "2026-12-11T08:55:00",

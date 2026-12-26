@@ -24,6 +24,7 @@
         "upstream_origin": 0.1,
         "past_incident": 0
       },
+      "first_seen": "2026-12-08T08:00:00",
       "evidence": [
         "LOG-2",
         "CHG-1"
@@ -40,6 +41,8 @@
     "daily_revenue_table feeds revenue_dashboard, so the failure propagates",
     "Alert fires on revenue_dashboard: Revenue dashboard freshness/volume alert"
   ],
+  "secondary_findings": [],
+  "flagged_content": [],
   "timeline": [
     {
       "time": "2026-12-08T08:00:00",
