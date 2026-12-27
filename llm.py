@@ -1,5 +1,5 @@
 """Optional LLM investigator: the model chooses which read tools to call. Its claims are verified."""
-import json, os, time, urllib.error, urllib.request
+import json, os, socket, time, urllib.error, urllib.request
 from simulator import KINDS
 from engine import KB
 
@@ -14,13 +14,17 @@ Cite only IDs that tools returned. If evidence is weak, answer inconclusive.""" 
 def http_ask(messages):
     """One chat call to an OpenAI-compatible endpoint. Retries rate limits and temporary server errors."""
     time.sleep(float(os.environ.get("LLM_DELAY", "0")))   # optional pause between calls for free tiers
-    body = json.dumps({"model": os.environ["LLM_MODEL"], "messages": messages, "temperature": 0,
-                       "response_format": {"type": "json_object"}}).encode()
+    payload = {"model": os.environ["LLM_MODEL"], "messages": messages, "temperature": 0}
+    if os.environ.get("LLM_JSON_MODE", "1") != "0":
+        payload["response_format"] = {"type": "json_object"}
+    if os.environ.get("LLM_REASONING"):          # e.g. low or minimal: faster answers from "thinking" models
+        payload["reasoning_effort"] = os.environ["LLM_REASONING"]
+    body = json.dumps(payload).encode()
     req = urllib.request.Request(os.environ["LLM_BASE_URL"].rstrip("/") + "/chat/completions", body,
                                  {"Content-Type": "application/json", "Authorization": "Bearer " + os.environ["LLM_API_KEY"]})
     for attempt in range(1, 7):
         try:
-            with urllib.request.urlopen(req, timeout=90) as r:
+            with urllib.request.urlopen(req, timeout=float(os.environ.get("LLM_TIMEOUT", "120"))) as r:
                 out = json.load(r)
             return out["choices"][0]["message"]["content"], (out.get("usage") or {}).get("total_tokens", 0)
         except urllib.error.HTTPError as e:
@@ -30,6 +34,11 @@ def http_ask(messages):
                 time.sleep(float(wait) if wait and wait.replace(".", "").isdigit() else float(os.environ.get("LLM_RETRY_SLEEP", "10")) * attempt)
                 continue
             raise RuntimeError(f"HTTP {e.code}: {detail}")
+        except (TimeoutError, socket.timeout, urllib.error.URLError) as e:   # slow or dropped connection: retry
+            if attempt < 6:
+                time.sleep(float(os.environ.get("LLM_RETRY_SLEEP", "10")))
+                continue
+            raise RuntimeError(f"network problem after retries: {type(e).__name__}")
 
 def investigate_llm(client, ask=http_ask, max_steps=16):
     signal = client.get("signal")

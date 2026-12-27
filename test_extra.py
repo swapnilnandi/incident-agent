@@ -87,6 +87,8 @@ class FakeModel(BaseHTTPRequestHandler):
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         FakeModel.seen.append((self.headers.get("Authorization"), body))
         out = FakeModel.script.pop(0)
+        if out == "__slow__":
+            time.sleep(2.5); out = '{"final": {"verdict": "inconclusive", "evidence": []}}'
         if out == "__429__":
             self.send_response(429); self.send_header("Retry-After", "0"); self.end_headers(); self.wfile.write(b'{"error":"slow down"}'); return
         self.send_response(200); self.end_headers()
@@ -122,6 +124,15 @@ class LLMOverHttp(unittest.TestCase):
         (final, tokens), c = self.go(["__429__", "__429__", json.dumps({"tool": "logs", "component": "ingest"}), json.dumps({"final": {"verdict": "incident", "root_component": "ingest", "evidence": ["LOG-1"]}})])
         self.assertTrue(llm.verify(final, c))
         self.assertEqual(len(FakeModel.seen), 4)
+    def test_timeout_is_retried_and_options_are_sent(self):
+        os.environ.update(LLM_TIMEOUT="1", LLM_REASONING="low")
+        try:
+            FakeModel.script = ["__slow__", json.dumps({"final": {"verdict": "inconclusive", "evidence": []}})]
+            text, _ = llm.http_ask([{"role": "user", "content": "x"}])
+        finally:
+            os.environ.pop("LLM_TIMEOUT"); os.environ.pop("LLM_REASONING", None)
+        self.assertIn("final", text)
+        self.assertEqual(FakeModel.seen[-1][1]["reasoning_effort"], "low")
     def test_hard_error_gives_clear_message(self):
         FakeModel.script = ["__429__"] * 7
         os.environ["LLM_RETRY_SLEEP"] = "0"
