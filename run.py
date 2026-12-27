@@ -19,6 +19,7 @@ def main():
     out.mkdir(exist_ok=True); traces.mkdir(exist_ok=True)
     server, base = platform.serve(incidents)
     correct = scored = tokens = calls = llm_accepted = llm_tool_calls = 0
+    llm_status = {}
     for name, inc in incidents.items():
         if a.only and name != a.only:
             continue
@@ -41,11 +42,13 @@ def main():
                 problem = llm.verify_reason(final, model_client)
                 accepted = problem is None
                 if accepted:
-                    result.update({k: final[k] for k in ("verdict", "root_component", "failure_class", "causal_chain",
-                                   "confidence", "evidence", "missing_evidence") if k in final})
-                    result["method"] = "llm (citations verified)"
+                    status = llm.reconcile(result, final)
+                    result["method"] = {"agree": "rules + llm agree (citations verified)",
+                                        "model_only": "llm (citations verified; rules engine had no match)",
+                                        "disagree": "rules engine (llm disagreed: see second opinion)"}[status]
                     result["model"] = os.environ.get("LLM_MODEL")
                     llm_accepted += 1
+                    llm_status[status] = llm_status.get(status, 0) + 1
                     client.evidence.update(model_client.evidence)
                 else:
                     result["method"] = f"deterministic (LLM answer rejected: {problem})"
@@ -66,7 +69,7 @@ def main():
     server.shutdown()
     if a.llm:
         usage = {"model": os.environ.get("LLM_MODEL"), "endpoint_host": os.environ.get("LLM_BASE_URL", "").split("/")[2] if "//" in os.environ.get("LLM_BASE_URL", "") else None,
-                 "incidents_run": len([n for n in incidents if not a.only or n == a.only]), "answers_accepted_after_verification": llm_accepted,
+                 "incidents_run": len([n for n in incidents if not a.only or n == a.only]), "answers_accepted_after_verification": llm_accepted, "agreement_with_rules_engine": llm_status,
                  "total_tokens": tokens, "read_tool_calls_by_model": llm_tool_calls, "temperature": 0}
         (out / "llm_usage.json").write_text(json.dumps(usage, indent=2), encoding="utf-8")
         print("\nLLM usage:", json.dumps(usage))

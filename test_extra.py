@@ -80,6 +80,27 @@ class Gate(unittest.TestCase):
         self.assertIn("NO decision was recorded", out.stdout)
         self.assertFalse(os.path.exists(os.path.join(d, "outputs", "decisions.jsonl")))
 
+class Reconcile(unittest.TestCase):
+    def det(self, verdict="incident", root="a", cls="infra_config", conf=0.85):
+        return {"verdict": verdict, "root_component": root, "failure_class": cls, "confidence": conf, "severity": "SEV1", "causal_chain": ["x"],
+                "evidence": ["LOG-1"], "missing_evidence": []}
+    def test_agreement_raises_confidence_slightly(self):
+        d = self.det(); s = llm.reconcile(d, {"verdict": "incident", "root_component": "a", "failure_class": "infra_config", "evidence": ["LOG-1"], "causal_chain": ["m"]})
+        self.assertEqual((s, d["confidence"], d["causal_chain"]), ("agree", 0.9, ["m"]))
+    def test_model_can_fill_a_gap_but_is_capped_and_labelled(self):
+        d = self.det("inconclusive", None, None, 0.1)
+        s = llm.reconcile(d, {"verdict": "incident", "root_component": "b", "failure_class": "new_class", "confidence": 1.0, "evidence": ["LOG-2"]})
+        self.assertEqual((s, d["verdict"], d["confidence"]), ("model_only", "incident", 0.7))
+        self.assertTrue(any("Model-only" in m for m in d["missing_evidence"]))
+    def test_disagreement_is_shown_and_rules_answer_kept(self):
+        d = self.det()
+        s = llm.reconcile(d, {"verdict": "incident", "root_component": "a", "failure_class": "data_pipeline", "evidence": ["LOG-1"]})
+        self.assertEqual((s, d["failure_class"], d["confidence"], d["disagreement"]), ("disagree", "infra_config", 0.75, True))
+        self.assertEqual(d["model_second_opinion"]["failure_class"], "data_pipeline")
+        d2 = self.det("false_alarm", None, None, 0.85)
+        self.assertEqual(llm.reconcile(d2, {"verdict": "inconclusive", "evidence": [], "missing_evidence": ["m"]}), "disagree")
+        self.assertEqual(d2["verdict"], "false_alarm")
+
 class FakeModel(BaseHTTPRequestHandler):
     """Minimal OpenAI-compatible endpoint that replays scripted replies."""
     script, seen = [], []

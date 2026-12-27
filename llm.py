@@ -104,3 +104,30 @@ def verify_reason(final, client):
 
 def verify(final, client):
     return verify_reason(final, client) is None
+
+
+def reconcile(det, final):
+    """Combine the rules engine's result (det, modified in place) with a citation-verified model answer.
+    The model can add a finding where the rules found nothing, and a disagreement is shown, never hidden."""
+    same = det["verdict"] == final.get("verdict") and (
+        det["verdict"] != "incident" or (det["root_component"], det["failure_class"]) == (final.get("root_component"), final.get("failure_class")))
+    opinion = {k: final.get(k) for k in ("verdict", "root_component", "failure_class", "confidence", "evidence")}
+    if same:
+        if isinstance(final.get("causal_chain"), list) and final["causal_chain"]:
+            det["causal_chain"] = [str(s) for s in final["causal_chain"]]
+        det["confidence"] = round(min(0.95, det["confidence"] + 0.05), 2)
+        return "agree"
+    if det["verdict"] == "inconclusive" and final["verdict"] == "incident":
+        try:
+            conf = float(final.get("confidence", 0.6))
+        except (TypeError, ValueError):
+            conf = 0.6
+        det.update(verdict="incident", root_component=final["root_component"], failure_class=final.get("failure_class") or "unclassified",
+                   evidence=final["evidence"], causal_chain=[str(s) for s in final.get("causal_chain") or []],
+                   confidence=round(min(conf, 0.7), 2), severity=det["severity"] if det["severity"] != "unknown" else "SEV2")
+        det["missing_evidence"] = list(final.get("missing_evidence") or []) + ["Model-only finding: the rules engine found no matching pattern. An engineer should check the cited evidence."]
+        return "model_only"
+    det["model_second_opinion"] = opinion
+    det["disagreement"] = True
+    det["confidence"] = round(max(det["confidence"] - 0.1, 0), 2)
+    return "disagree"

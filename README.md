@@ -36,6 +36,8 @@ Example with Google AI Studio (free key). Put the key in the terminal only, neve
     python run.py --llm --only INC05      # try one incident first
     python run.py --llm                   # then all of them
 
+How the two engines combine: the rules engine always runs and is the baseline. A model answer is accepted only if every ID it cites was retrieved (it gets up to two chances to correct itself). Then: if both agree, confidence rises slightly; if the rules found nothing but the model found a verified incident, that finding is used with confidence capped at 0.7 and labelled model-only; if they disagree, the rules answer is kept, the confidence is lowered and the model's view is shown as a second opinion for the engineer.
+
 Rate limits (HTTP 429) are retried automatically. After a run, `outputs/llm_usage.json` holds the model name and token totals for USAGE.md.
 
 Set `LLM_BASE_URL`, `LLM_API_KEY` and `LLM_MODEL` (any OpenAI-compatible endpoint), then `python run.py --llm`. The model chooses the read tools. Its answer is accepted only if every cited ID was retrieved; otherwise the deterministic result is used. The `method` field of each report says which path ran. This mode was tested with a scripted stand-in model, not a real one.

@@ -23,6 +23,10 @@ def write(result, client, out):
         lines += ["", "## Other possible findings (review separately)"] + [f"- {s['failure_class']} at {s['component']} (score {s['score']}, evidence {', '.join(s['evidence'])})" for s in result["secondary_findings"]]
     if result.get("flagged_content"):
         lines += ["", "## Flagged content", "Instruction-like text was found in " + ", ".join(result["flagged_content"]) + ". It was ignored as evidence."]
+    if result.get("model_second_opinion"):
+        so = result["model_second_opinion"]
+        lines += ["", "## Model second opinion (disagrees with the rules engine; review both)",
+                  f"- verdict {so.get('verdict')}, root {so.get('root_component')}, class {so.get('failure_class')}, confidence {so.get('confidence')}, evidence {so.get('evidence')}"]
     if result.get("assumptions"):
         lines += ["", "## Assumptions"] + [f"- {a}" for a in result["assumptions"]]
     lines += ["", "## Missing evidence"] + [f"- {m}" for m in result["missing_evidence"]]
