@@ -27,6 +27,17 @@ Signal → upstream dependency walk → logs, changes, metrics, history → hypo
 Add an entry to `knowledge.json` (log pattern and change types) and, optionally, a playbook to `playbooks.json`. A class with no playbook gets a safe generic plan. No code changes are needed.
 
 ## LLM mode (optional)
+Example with Google AI Studio (free key). Put the key in the terminal only, never in a file:
+
+    export LLM_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai
+    export LLM_API_KEY=your_key
+    export LLM_MODEL=model_id_shown_in_ai_studio
+    export LLM_DELAY=7        # seconds between calls, for free-tier rate limits
+    python run.py --llm --only INC05      # try one incident first
+    python run.py --llm                   # then all of them
+
+Rate limits (HTTP 429) are retried automatically. After a run, `outputs/llm_usage.json` holds the model name and token totals for USAGE.md.
+
 Set `LLM_BASE_URL`, `LLM_API_KEY` and `LLM_MODEL` (any OpenAI-compatible endpoint), then `python run.py --llm`. The model chooses the read tools. Its answer is accepted only if every cited ID was retrieved; otherwise the deterministic result is used. The `method` field of each report says which path ran. This mode was tested with a scripted stand-in model, not a real one.
 
 ## Other data formats
@@ -34,6 +45,9 @@ Set `LLM_BASE_URL`, `LLM_API_KEY` and `LLM_MODEL` (any OpenAI-compatible endpoin
 
 ## Hidden incidents
 `python run.py --incidents file.json` (or `python demo.py ID --incidents file.json`). Format: `{"ID": {"signal": {...}, "lineage": {...}, "logs": [], "changes": [], "metrics": [], "history": []}}`. See `scenarios.py`.
+
+## Tested on
+Python 3.9, 3.10, 3.12, 3.13 and 3.14, with all text files read and written as UTF-8 (checked with an ASCII-only system encoding to imitate Windows). Not tested on a real Windows machine.
 
 ## Behaviour on bad input
 Broken or incomplete incident data never stops a batch: the incident gets an `inconclusive` package that says what could not be read. A false alarm needs at least one metric with a usable baseline as proof of health; otherwise the verdict is `inconclusive`. Log fields are capped at 20,000 characters. `demo.py` records a decision only when a person answers at the keyboard.

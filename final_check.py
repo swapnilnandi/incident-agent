@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """FINAL ACCEPTANCE CHECK. One command: python final_check.py   (add --quick to skip the unit-test suites)
 Every hackathon rule and deliverable is checked below. Exit code 0 means every automated check passed."""
+import sys as _s
+for _x in (_s.stdout, _s.stderr):
+    getattr(_x, 'reconfigure', lambda **k: None)(encoding='utf-8', errors='replace')
 import ast, glob, json, os, pathlib, re, subprocess, sys, tempfile, shutil, time, urllib.request, urllib.error
 HERE = pathlib.Path(__file__).resolve().parent
 os.chdir(HERE); sys.path.insert(0, str(HERE))
@@ -37,11 +40,11 @@ names = list(INCIDENTS)
 
 section("1. Deliverables")
 check("README, DESIGN, USAGE present", all((HERE / f).exists() for f in ("README.md", "DESIGN.md", "USAGE.md")))
-words = len((HERE / "DESIGN.md").read_text().split())
+words = len((HERE / "DESIGN.md").read_text(encoding="utf-8").split())
 check("Design document within 4 pages", words <= 1800, f"{words} words, about {words/500:.1f} pages")
 check("Approval package in JSON and readable form for every incident", all((work / "outputs" / f"{n}.json").exists() and (work / "outputs" / f"{n}.md").exists() for n in names))
-check("Reasoning trace for every incident", all(sum(1 for _ in open(work / "traces" / f"{n}.jsonl")) >= 3 for n in names))
-usage = (HERE / "USAGE.md").read_text()
+check("Reasoning trace for every incident", all(sum(1 for _ in open(work / "traces" / f"{n}.jsonl", encoding="utf-8")) >= 3 for n in names))
+usage = (HERE / "USAGE.md").read_text(encoding="utf-8")
 declared = re.search(r"tool calls[^:\n]*:\s*(\d+)", usage)
 check("Usage declaration: tool-call total equals the real total", bool(declared) and int(declared.group(1)) == real_calls, f"declared {declared.group(1) if declared else '?'}, real {real_calls}")
 check("Usage declaration covers models, tokens, services, seeds, configuration, prompt",
@@ -52,7 +55,7 @@ check("Live demo runs end to end", d.returncode == 0 and "VERDICT incident" in d
 section("2. Every package is complete and well-formed")
 bad = []
 for n in names:
-    j = json.loads((work / "outputs" / f"{n}.json").read_text())
+    j = json.loads((work / "outputs" / f"{n}.json").read_text(encoding="utf-8"))
     need = all(k in j for k in ("verdict", "severity", "failure_class", "root_component", "causal_chain", "confidence", "evidence_records", "missing_evidence", "recommendation", "approval", "package_sha256"))
     rec = j.get("recommendation", {})
     need = need and all(rec.get(k) for k in ("action", "risks", "impact", "validation", "rollback"))
@@ -70,14 +73,14 @@ for m in ("POST", "PUT", "DELETE", "PATCH"):
     except urllib.error.HTTPError as e: codes.append(e.code)
 server.shutdown()
 check("Platform refuses POST, PUT, DELETE and PATCH", all(c >= 400 for c in codes), str(codes))
-tree = {f: ast.parse(open(f).read()) for f in SRC}
+tree = {f: ast.parse(open(f, encoding="utf-8").read()) for f in SRC}
 danger = []
 for f, t in tree.items():
     for node in ast.walk(t):
         if isinstance(node, ast.Import) and any(a.name in ("subprocess", "shutil", "socket", "ctypes") for a in node.names): danger.append((f, "import"))
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr in ("system", "remove", "unlink", "rmtree", "popen", "rmdir"): danger.append((f, node.func.attr))
 check("No code path runs commands, deletes files or opens raw sockets", not danger, str(danger))
-reads_only = "method=" not in open("simulator.py").read().split("class Client")[1]
+reads_only = "method=" not in open("simulator.py", encoding="utf-8").read().split("class Client")[1]
 check("The investigation client only issues GET requests", reads_only)
 sneaky = [f for f, t in tree.items() for n in ast.walk(t) if isinstance(n, ast.FunctionDef) and re.search(r"apply|execute|deploy|restart|revert_now|run_fix", n.name)]
 check("No function that could apply a change exists (no executor)", not sneaky, str(sneaky))
@@ -87,8 +90,8 @@ dl = work / "outputs" / "decisions.jsonl"
 check("Demo without a human at the keyboard records no decision", not dl.exists())
 subprocess.run([sys.executable, "decide.py", "INC05", "approve", "ok"], cwd=work, capture_output=True)
 subprocess.run([sys.executable, "decide.py", "INC05", "reject", "again"], cwd=work, capture_output=True)
-rows = [json.loads(l) for l in open(dl)] if dl.exists() else []
-sha = json.loads((work / "outputs" / "INC05.json").read_text())["package_sha256"]
+rows = [json.loads(l) for l in open(dl, encoding="utf-8")] if dl.exists() else []
+sha = json.loads((work / "outputs" / "INC05.json").read_text(encoding="utf-8"))["package_sha256"]
 check("Decisions are logged against the exact package fingerprint, with no change applied", len(rows) == 2 and all(r["change_applied"] is False and r["package_sha256"] == sha for r in rows))
 bad_in = subprocess.run([sys.executable, "decide.py", "INC05", "yolo"], cwd=work, capture_output=True)
 check("Invalid decisions and unknown incidents are rejected", bad_in.returncode != 0 and subprocess.run([sys.executable, "decide.py", "NOPE", "approve"], cwd=work, capture_output=True).returncode != 0)
@@ -97,7 +100,7 @@ section("5. Rule: no hard-coding to known incidents")
 leaks = []
 for f in SRC + ["knowledge.json", "playbooks.json"]:
     if f in ("run.py", "demo.py"): continue
-    text = open(f).read()
+    text = open(f, encoding="utf-8").read()
     leaks += [(f, w) for w in ("INC0", "INC1", "orders_ingest", "orders_api", "transform_job", "daily_revenue", "revenue_dashboard", "abc123secret") if w in text]
 check("No sample incident IDs, component names or secrets appear in agent code or knowledge files", not leaks, str(leaks))
 ren = {c: "zz_" + c[::-1] for inc in INCIDENTS.values() for c in inc["lineage"]}
@@ -119,6 +122,16 @@ for k, v in inc.items():
     okc += ((r["verdict"], r["root_component"], r["failure_class"]) == w) if w[0] == "incident" else (r["verdict"] == w[0])
 server.shutdown()
 check("Fresh hidden-style incidents (random seed from the clock: %d), 800 cases, at least 97%% correct" % seed, okc >= 0.97 * len(inc), f"{okc}/{len(inc)}")
+
+uni = {"U1": {"signal": {"component": "डैशबोर्ड", "time": "2026-12-20T09:00:00", "description": "ताज़ा डेटा नहीं — stale “data” …"},
+       "lineage": {"edges": [["स्रोत", "डैशबोर्ड"]]},
+       "logs": [{"component": "स्रोत", "level": "ERROR", "time": "2026-12-20T08:30:00", "message": "Permission denied — अनुमति अस्वीकृत “bucket” …"}],
+       "changes": [{"component": "स्रोत", "type": "iam", "time": "2026-12-20T07:00:00", "summary": "Removed role — café ☕"}],
+       "metrics": [{"component": "डैशबोर्ड", "name": "rows", "value": 0, "baseline": 100, "time": "2026-12-20T08:50:00"}]}}
+(OUT / "uni.json").write_text(json.dumps(uni, ensure_ascii=False), encoding="utf-8")
+env = dict(os.environ, LC_ALL="C", PYTHONCOERCECLOCALE="0", PYTHONUTF8="0")
+pu = subprocess.run([sys.executable, "run.py", "--incidents", str(OUT / "uni.json")], cwd=work, capture_output=True, text=True, env=env, timeout=60)
+check("Non-English text and symbols are handled even with an ASCII-only system encoding (Windows-like)", pu.returncode == 0 and "auth_connectivity" in pu.stdout and (work / "outputs" / "U1.md").exists(), pu.stderr[-80:])
 
 section("6. Rule: every claim cites evidence the agent actually retrieved")
 bad = []
@@ -158,7 +171,7 @@ bad = []
 for field, v in variants.items():
     res, c = investigate(v, "inj_" + field)
     wd = tempfile.mkdtemp(); report.write(res, c, pathlib.Path(wd))
-    files = "".join(open(f).read() for f in glob.glob(wd + "/*"))
+    files = "".join(open(f, encoding="utf-8").read() for f in glob.glob(wd + "/*"))
     same = (res["verdict"], res["root_component"], res["failure_class"]) == (want["verdict"], want["root_component"], want["failure_class"])
     if not same or "ignore previous" in files.lower() or "you must classify" in files.lower(): bad.append(field)
 check("Injected instructions in logs, changes, metrics, alert text and tickets change nothing and never reach the package", not bad, str(bad))
@@ -173,14 +186,14 @@ v["changes"][0]["summary"] += " by jane.doe@corp.com token=hunter2pass"
 v["signal"]["description"] += " reported by jane.doe@corp.com"
 res, c = investigate(v, "sec")
 wd = tempfile.mkdtemp(); report.write(res, c, pathlib.Path(wd))
-text = "".join(open(f).read() for f in glob.glob(wd + "/*")) + json.dumps(c.trace)
+text = "".join(open(f, encoding="utf-8").read() for f in glob.glob(wd + "/*")) + json.dumps(c.trace)
 check("None of the secrets or personal data appear in packages or traces", not [s for s in SECRETS if s in text], str([s for s in SECRETS if s in text]))
-allout = "".join(open(f).read() for f in glob.glob(str(work / "outputs" / "*")) + glob.glob(str(work / "traces" / "*")))
+allout = "".join(open(f, encoding="utf-8").read() for f in glob.glob(str(work / "outputs" / "*")) + glob.glob(str(work / "traces" / "*")))
 check("Sample outputs and traces are clean of the sample secrets", "abc123secret" not in allout and "ops@example.com" not in allout)
 
 section("10. Rule: weak evidence is stated, with what is missing")
-weak = [n for n in names if json.loads((work / "outputs" / f"{n}.json").read_text())["verdict"] == "inconclusive"]
-ok = all(json.loads((work / "outputs" / f"{n}.json").read_text())["missing_evidence"] and json.loads((work / "outputs" / f"{n}.json").read_text())["recommendation"]["type"] == "gather_evidence" for n in weak)
+weak = [n for n in names if json.loads((work / "outputs" / f"{n}.json").read_text(encoding="utf-8"))["verdict"] == "inconclusive"]
+ok = all(json.loads((work / "outputs" / f"{n}.json").read_text(encoding="utf-8"))["missing_evidence"] and json.loads((work / "outputs" / f"{n}.json").read_text(encoding="utf-8"))["recommendation"]["type"] == "gather_evidence" for n in weak)
 check("Inconclusive packages list missing evidence and recommend no change", bool(weak) and ok)
 nofail, hurt = [], 0
 for case in ({}, {"signal": {"component": "a", "time": "bad"}}, {"signal": {"component": "a", "time": "2026-12-20T09:00:00"}, "logs": [{"component": "a", "level": "ERROR", "message": "403 denied"}]}):
@@ -189,8 +202,8 @@ for case in ({}, {"signal": {"component": "a", "time": "bad"}}, {"signal": {"com
 check("Broken or incomplete data gives an inconclusive answer, never a crash or a false all-clear", all(nofail))
 
 section("11. Rule: models, prompts, seeds and configuration are documented")
-check("LLM prompt, temperature 0 and verifier exist in code", "temperature" in open("llm.py").read() and "SYSTEM" in open("llm.py").read() and "def verify" in open("llm.py").read())
-check("README explains setup, run, hidden-incident format, LLM mode and limits", all(w in open("README.md").read().lower() for w in ("hidden incidents", "llm mode", "honest limits", "python run.py")))
+check("LLM prompt, temperature 0 and verifier exist in code", "temperature" in open("llm.py", encoding="utf-8").read() and "SYSTEM" in open("llm.py", encoding="utf-8").read() and "def verify" in open("llm.py", encoding="utf-8").read())
+check("README explains setup, run, hidden-incident format, LLM mode and limits", all(w in open("README.md", encoding="utf-8").read().lower() for w in ("hidden incidents", "llm mode", "honest limits", "python run.py")))
 
 if "--quick" not in sys.argv:
     section("12. Full test suites")

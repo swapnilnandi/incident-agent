@@ -87,6 +87,8 @@ class FakeModel(BaseHTTPRequestHandler):
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         FakeModel.seen.append((self.headers.get("Authorization"), body))
         out = FakeModel.script.pop(0)
+        if out == "__429__":
+            self.send_response(429); self.send_header("Retry-After", "0"); self.end_headers(); self.wfile.write(b'{"error":"slow down"}'); return
         self.send_response(200); self.end_headers()
         self.wfile.write(json.dumps({"choices": [{"message": {"content": out}}], "usage": {"total_tokens": 100}}).encode())
     def log_message(self, *a): pass
@@ -95,7 +97,7 @@ class LLMOverHttp(unittest.TestCase):
     def setUp(self):
         self.srv = ThreadingHTTPServer(("127.0.0.1", 0), FakeModel)
         threading.Thread(target=self.srv.serve_forever, daemon=True).start()
-        os.environ.update(LLM_BASE_URL=f"http://127.0.0.1:{self.srv.server_port}/v1", LLM_API_KEY="test-key", LLM_MODEL="fake-model")
+        os.environ.update(LLM_RETRY_SLEEP="0", LLM_BASE_URL=f"http://127.0.0.1:{self.srv.server_port}/v1", LLM_API_KEY="test-key", LLM_MODEL="fake-model")
         FakeModel.seen = []
     def tearDown(self):
         self.srv.shutdown()
@@ -116,6 +118,16 @@ class LLMOverHttp(unittest.TestCase):
         self.assertEqual(FakeModel.seen[0][0], "Bearer test-key")
         self.assertEqual(FakeModel.seen[0][1]["model"], "fake-model")
         self.assertEqual(FakeModel.seen[0][1]["temperature"], 0)
+    def test_rate_limit_is_retried(self):
+        (final, tokens), c = self.go(["__429__", "__429__", json.dumps({"tool": "logs", "component": "ingest"}), json.dumps({"final": {"verdict": "incident", "root_component": "ingest", "evidence": ["LOG-1"]}})])
+        self.assertTrue(llm.verify(final, c))
+        self.assertEqual(len(FakeModel.seen), 4)
+    def test_hard_error_gives_clear_message(self):
+        FakeModel.script = ["__429__"] * 7
+        os.environ["LLM_RETRY_SLEEP"] = "0"
+        with self.assertRaises(RuntimeError) as cm:
+            llm.http_ask([{"role": "user", "content": "x"}])
+        self.assertIn("429", str(cm.exception))
     def test_invented_citation_is_rejected(self):
         (final, _), c = self.go([json.dumps({"final": {"verdict": "incident", "root_component": "ingest", "evidence": ["LOG-777"]}})])
         self.assertFalse(llm.verify(final, c))

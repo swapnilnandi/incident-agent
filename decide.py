@@ -1,14 +1,20 @@
 #!/usr/bin/env python3
 """Human approval gate. Records a decision. It never applies any change (no executor exists)."""
+import sys as _s
+for _x in (_s.stdout, _s.stderr):
+    getattr(_x, 'reconfigure', lambda **k: None)(encoding='utf-8', errors='replace')
 import json, pathlib, sys, datetime
 
+import re
 def record(incident, decision, comment="", reviewer="engineer"):
+    if not re.fullmatch(r"[A-Za-z0-9_.-]{1,80}", incident) or ".." in incident:
+        raise SystemExit("Invalid incident ID")
     pkg = pathlib.Path("outputs") / f"{incident}.json"
-    data = json.loads(pkg.read_text())
+    data = json.loads(pkg.read_text(encoding="utf-8"))
     entry = {"incident": incident, "decision": decision, "comment": comment, "reviewer": reviewer,
              "package_sha256": data["package_sha256"], "time": datetime.datetime.now().isoformat(timespec="seconds"),
              "change_applied": False}
-    with open("outputs/decisions.jsonl", "a") as f:
+    with open("outputs/decisions.jsonl", "a", encoding="utf-8") as f:
         f.write(json.dumps(entry) + "\n")
     return entry
 

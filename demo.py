@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
 """Live demo: python demo.py [INCIDENT_ID] [--incidents file.json]. Shows each step, then asks for the human decision."""
+import sys as _s
+for _x in (_s.stdout, _s.stderr):
+    getattr(_x, 'reconfigure', lambda **k: None)(encoding='utf-8', errors='replace')
 import json, pathlib, sys, time
 import engine, remediation, report, decide
 import simulator as platform
@@ -8,7 +11,7 @@ from scenarios import INCIDENTS
 args = [a for a in sys.argv[1:]]
 inc = INCIDENTS
 if "--incidents" in args:
-    i = args.index("--incidents"); inc = json.loads(pathlib.Path(args[i + 1]).read_text()); del args[i:i + 2]
+    i = args.index("--incidents"); inc = json.loads(pathlib.Path(args[i + 1]).read_text(encoding="utf-8")); del args[i:i + 2]
 name = args[0] if args else "INC05"
 server, base = platform.serve(inc)
 client = platform.Client(base, name)

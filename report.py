@@ -10,7 +10,7 @@ def write(result, client, out):
     result.clear(); result.update(clean)
     result["package_sha256"] = remediation.fingerprint(result)
     name = out / result["incident"]
-    name.with_suffix(".json").write_text(json.dumps(result, indent=2))
+    name.with_suffix(".json").write_text(json.dumps(result, indent=2), encoding="utf-8")
     lines = [f"# Incident {result['incident']}: {result['verdict'].upper()}", "",
              f"**Alert:** {result['signal']['description']}",
              f"**Severity:** {result['severity']}  ",
@@ -39,4 +39,4 @@ def write(result, client, out):
         lines += ["", f"Suggested owner: {rec['owner_suggestion']} | Effort: {rec['effort_estimate']}"]
     lines += ["", f"Package fingerprint (SHA-256): `{result['package_sha256']}`"]
     lines += ["", "## Decision", "[ ] Approve  [ ] Reject  [ ] Send back"]
-    name.with_suffix(".md").write_text("\n".join(lines) + "\n")
+    name.with_suffix(".md").write_text("\n".join(lines) + "\n", encoding="utf-8")

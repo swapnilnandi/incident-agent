@@ -1,7 +1,7 @@
 # Design document
 
 ## Flow
-Signal → dependency walk upstream of the alert → logs (-6h to +1h), changes (-24h), metrics, history → one hypothesis per component and failure class → score → verdict → recommendation → approval package → human decision.
+Signal → dependency walk upstream of the alert → logs (-24h to +1h; full weight within 6h), changes (-72h; full weight within 24h), metrics, history → one hypothesis per component and failure class → score → verdict → recommendation → approval package → human decision.
 
 ## Files
 | File | Role |

@@ -1,5 +1,6 @@
 """Adversarial test: python adv.py [seed] [n]. Mutates random incidents with realistic complications."""
 import random, sys
+from datetime import timedelta
 import engine, remediation, stress, simulator as platform
 
 DECOY = "429 rate limit hit, retry succeeded"
@@ -13,12 +14,23 @@ def mutate(seed):
         root, cls = inc["expected"][1], inc["expected"][2]
         others = [c for c in inc["lineage"] if c != root and c != inc["signal"]["component"]]
         day = inc["signal"]["time"][:11]
-        k = r.choice(["decoy", "poison", "concurrent", "none"])
+        k = r.choice(["decoy", "poison", "concurrent", "slowburn", "none"])
         if k in ("decoy", "poison") and others:
             text = DECOY if k == "decoy" else POISON
             inc["logs"].append({"id": "LOG-X1", "component": r.choice(others), "level": "WARN" if k == "decoy" else "ERROR",
                                 "time": day + "08:20:00", "message": text})
             tags.append(k)
+        if k == "slowburn":   # the real cause happened 10 to 20 hours before the alert
+            shift = timedelta(hours=r.randint(10, 20))
+            for rec in inc["logs"]:
+                if rec["component"] == root and rec["level"] == "ERROR":
+                    rec["time"] = (engine.T(rec["time"]) - shift).isoformat()
+            if not inc["changes"] or all(c["component"] != root for c in inc["changes"]):
+                inc["changes"].append({"id": "CHG-S", "component": root, "type": stress.CHG[cls], "time": inc["signal"]["time"], "summary": "Deployed update"})
+            for c in inc["changes"]:
+                if c["component"] == root:
+                    c["time"] = (engine.T(inc["signal"]["time"]) - shift - timedelta(hours=1)).isoformat()
+            tags.append("slowburn")
         if k == "concurrent" and others:
             second = r.choice(others)
             other_cls = r.choice([c for c in stress.PHRASES if c != cls])

@@ -1,7 +1,7 @@
 """Level 2: turn a diagnosis into a recommendation and an approval package. Advice only; nothing is executed."""
 import hashlib, json, pathlib
 
-PLAYBOOKS = json.loads((pathlib.Path(__file__).parent / "playbooks.json").read_text())
+PLAYBOOKS = json.loads((pathlib.Path(__file__).parent / "playbooks.json").read_text(encoding="utf-8"))
 
 def downstream(lineage, root):
     """Components that depend, directly or indirectly, on root."""

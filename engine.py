@@ -2,7 +2,7 @@
 import json, pathlib, re
 from datetime import datetime, timedelta, timezone
 
-KB = json.loads((pathlib.Path(__file__).parent / "knowledge.json").read_text())
+KB = json.loads((pathlib.Path(__file__).parent / "knowledge.json").read_text(encoding="utf-8"))
 def T(s):
     """Parse ISO timestamps with or without Z/offset; everything becomes naive UTC."""
     d = datetime.fromisoformat(str(s).replace("Z", "+00:00").replace(" ", "T", 1))
@@ -90,14 +90,14 @@ def investigate(client):
         raw = [r for r in map(clean, client.get("logs", comp)) if r["level"] in ("ERROR", "WARN")]
         undated += [r["id"] for r in raw if when(r) is None]
         logs = [r for r in raw
-                if r["level"] in ("ERROR", "WARN") and when(r) and onset - timedelta(hours=6) <= when(r) <= onset + timedelta(hours=1)]
+                if r["level"] in ("ERROR", "WARN") and when(r) and onset - timedelta(hours=24) <= when(r) <= onset + timedelta(hours=1)]
         flagged += [r["id"] for r in logs if INJECTION.search(r["message"])]
         logs = [r for r in logs if not INJECTION.search(r["message"]) and not BENIGN.search(r["message"])]
         changes = [r for r in client.get("changes", comp) if when(r) and onset - timedelta(hours=72) <= when(r) <= onset]
         all_metrics = client.get("metrics", comp)
         measured += [r for r in all_metrics if has_baseline(r)]
         metrics = [r for r in all_metrics if deviates(r)]
-        errors += [r for r in logs if r["level"] == "ERROR"]
+        errors += [r for r in logs if r["level"] == "ERROR" and onset - when(r) <= timedelta(hours=6)]
         bad_metrics += metrics
         timeline += logs + changes + metrics
         for name, rule in KB.items():
@@ -107,7 +107,7 @@ def investigate(client):
             if not hit_logs and not hit_changes:
                 continue
             past = [h for h in history if h["component"] == comp and h["failure_class"] == name]
-            parts = {"matching_logs": 0.5 if hit_logs else 0, "preceding_change": (0.25 if any(onset - T(r["time"]) <= timedelta(hours=24) for r in hit_changes) else 0.12) if hit_changes else 0,
+            parts = {"matching_logs": (0.5 if any(onset - when(r) <= timedelta(hours=6) for r in hit_logs) else 0.35) if hit_logs else 0, "preceding_change": (0.25 if any(onset - T(r["time"]) <= timedelta(hours=24) for r in hit_changes) else 0.12) if hit_changes else 0,
                      "metric_anomaly": 0.1 if metrics else 0, "upstream_origin": min(0.05 * dist, 0.1),
                      "past_incident": 0.05 if past else 0}
             score = sum(parts.values()) * rule.get("weight", 1.0)

@@ -91,7 +91,7 @@ class T(unittest.TestCase):
     def test_decision_gate_applies_nothing(self):
         cwd = os.getcwd(); d = tempfile.mkdtemp(); os.chdir(d); os.mkdir("outputs")
         try:
-            open("outputs/X.json", "w").write(json.dumps({"package_sha256": "abc"}))
+            open("outputs/X.json", "w", encoding="utf-8").write(json.dumps({"package_sha256": "abc"}))
             e = decide.record("X", "approve")
             self.assertFalse(e["change_applied"])
         finally:
