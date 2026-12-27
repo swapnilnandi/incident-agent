@@ -139,12 +139,23 @@ class LLMOverHttp(unittest.TestCase):
         with self.assertRaises(RuntimeError) as cm:
             llm.http_ask([{"role": "user", "content": "x"}])
         self.assertIn("429", str(cm.exception))
+    def test_model_can_correct_itself_after_a_rejection(self):
+        (final, _), c = self.go([json.dumps({"final": {"verdict": "incident", "root_component": "ingest", "evidence": ["LOG-777"]}}),
+                                 json.dumps({"tool": "logs", "component": "ingest"}),
+                                 json.dumps({"final": {"verdict": "incident", "root_component": "ingest", "evidence": ["LOG-1"]}})])
+        self.assertTrue(llm.verify(final, c))
+        self.assertIn("rejected by the checker", FakeModel.seen[1][1]["messages"][-1]["content"])
+    def test_inconclusive_and_false_alarm_rules(self):
+        (final, _), c = self.go([json.dumps({"final": {"verdict": "inconclusive", "evidence": [], "missing_evidence": ["no change record"]}})])
+        self.assertTrue(llm.verify(final, c))
+        self.assertIsNotNone(llm.verify_reason({"verdict": "inconclusive", "evidence": []}, c))
+        self.assertIsNotNone(llm.verify_reason({"verdict": "false_alarm", "evidence": []}, c))
     def test_invented_citation_is_rejected(self):
-        (final, _), c = self.go([json.dumps({"final": {"verdict": "incident", "root_component": "ingest", "evidence": ["LOG-777"]}})])
+        (final, _), c = self.go([json.dumps({"final": {"verdict": "incident", "root_component": "ingest", "evidence": ["LOG-777"]}})] * 3)
         self.assertFalse(llm.verify(final, c))
     def test_citation_from_wrong_component_is_rejected(self):
         (final, _), c = self.go([json.dumps({"tool": "logs", "component": "dashboard"}),
-                                 json.dumps({"final": {"verdict": "incident", "root_component": "ingest", "evidence": ["LOG-2"]}})])
+                                 json.dumps({"final": {"verdict": "incident", "root_component": "ingest", "evidence": ["LOG-2"]}})] + [json.dumps({"final": {"verdict": "incident", "root_component": "ingest", "evidence": ["LOG-2"]}})] * 2)
         self.assertFalse(llm.verify(final, c))
 
 if __name__ == "__main__":

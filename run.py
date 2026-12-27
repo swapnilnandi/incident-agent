@@ -38,7 +38,8 @@ def main():
                 final, used = llm.investigate_llm(model_client)
                 tokens += used
                 llm_tool_calls += sum('tool' in s for s in model_client.trace)
-                accepted = llm.verify(final, model_client)
+                problem = llm.verify_reason(final, model_client)
+                accepted = problem is None
                 if accepted:
                     result.update({k: final[k] for k in ("verdict", "root_component", "failure_class", "causal_chain",
                                    "confidence", "evidence", "missing_evidence") if k in final})
@@ -47,7 +48,7 @@ def main():
                     llm_accepted += 1
                     client.evidence.update(model_client.evidence)
                 else:
-                    result["method"] = "deterministic (LLM answer rejected by verifier)"
+                    result["method"] = f"deterministic (LLM answer rejected: {problem})"
                 client.trace += model_client.trace
             except Exception as e:
                 result["method"] = f"deterministic (LLM failed: {type(e).__name__}: {str(e)[:100]})"
