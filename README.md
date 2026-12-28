@@ -40,7 +40,7 @@ How the two engines combine: the rules engine always runs and is the baseline. A
 
 Rate limits (HTTP 429) are retried automatically. After a run, `outputs/llm_usage.json` holds the model name and token totals for USAGE.md.
 
-Set `LLM_BASE_URL`, `LLM_API_KEY` and `LLM_MODEL` (any OpenAI-compatible endpoint), then `python run.py --llm`. The model chooses the read tools. Its answer is accepted only if every cited ID was retrieved; otherwise the deterministic result is used. The `method` field of each report says which path ran. This mode was tested with a scripted stand-in model, not a real one.
+Set `LLM_BASE_URL`, `LLM_API_KEY` and `LLM_MODEL` (any OpenAI-compatible endpoint), then `python run.py --llm`. The model chooses the read tools. Its answer is accepted only if every cited ID was retrieved; otherwise the deterministic result is used. The `method` field of each report says which path ran. It is tested with a scripted fake model in `test_extra.py` and was run against a real hosted model (see Real-model results below).
 
 ## Other data formats
 `normalize.py` converts cloud-log style fields (timestamp, severity, textPayload, resource.labels.*), git-style change records (type inferred from the message), metric aliases and edge-list dependency graphs. With no dependency graph, every component with data is treated as a possible upstream cause, and the report says so. Changes up to 72 hours before the alert count, with less weight after 24 hours.
@@ -53,6 +53,13 @@ Python 3.9, 3.10, 3.12, 3.13 and 3.14, with all text files read and written as U
 
 ## Behaviour on bad input
 Broken or incomplete incident data never stops a batch: the incident gets an `inconclusive` package that says what could not be read. A false alarm needs at least one metric with a usable baseline as proof of health; otherwise the verdict is `inconclusive`. Log fields are capped at 20,000 characters. `demo.py` records a decision only when a person answers at the keyboard.
+
+## Real-model results (Gemini, `gemini-3.5-flash-lite`, free tier)
+Three full runs over the 12 sample incidents, all at temperature 0, kept in the repository as logs:
+- `llm_run_1_model_alone.log`: the model's answers alone were accepted after the citation check but were correct on 10 of 12 (it blamed the wrong class on one incident and said "inconclusive" on a harmless alert).
+- `llm_run_2.log`: first version that combined model and rules: 11 of 12. The model invented a root cause for the deliberately weak-evidence case, using only the alert's own symptom as "evidence".
+- `llm_run_3_final.log`: after tightening the rules for a model-only finding: 12 of 12. The model agreed with the rules engine on 11 incidents and disagreed on 1 (harmless alert); the rules answer was kept and the model's view is shown as a second opinion.
+Model answers vary a little between runs even at temperature 0, so a different run can score differently. The sample incidents were written by the same author as the rules, and the combining rules were tuned after seeing the first runs, so these numbers are not a measure of accuracy on unseen incidents. Reports and traces from the model run are in `outputs_llm/` and `traces_llm/`.
 
 ## Honest limits
 - The data platform is simulated: a local GET-only HTTP API over synthetic incidents. There is no real cloud connector.
