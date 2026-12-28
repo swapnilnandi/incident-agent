@@ -223,7 +223,7 @@ Still to confirm by hand (a program cannot check these):
   [ ] Slides PDF is on Google Drive, set to 'Anyone with the link can view', and opens in a private window
   [ ] Both links are pasted into Unstop and the confirmation screen is saved
   [ ] You can explain: it only reads, it recommends, a human decides, nothing is ever applied
-  [ ] Optional: a real LLM run (python run.py --llm); then write the model name and token total in USAGE.md
+  [x] Real LLM run completed; model name and token total documented in USAGE.md
   [ ] The code was written during the hackathon with AI help, and USAGE.md says so
 """)
 sys.exit(0 if all(results) else 1)
