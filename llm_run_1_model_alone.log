@@ -1,0 +1,17 @@
+nohup: ignoring input
+INC01                    incident      orders_ingest        data_pipeline       conf=0.9 PASS 30.76s
+INC02                    incident      orders_api           schema_contract     conf=1.0 PASS 34.77s
+INC03                    incident      transform_job        sql_transformation  conf=0.95 PASS 23.47s
+INC04                    incident      daily_revenue_table  cloud_service       conf=1.0 PASS 25.48s
+INC05                    incident      orders_ingest        auth_connectivity   conf=1.0 PASS 32.52s
+INC06                    incident      transform_job        infra_config        conf=1.0 PASS 36.42s
+INC07                    incident      orders_api           api_dependency      conf=0.95 PASS 35.49s
+INC08                    incident      orders_ingest        data_pipeline       conf=0.95 FAIL 26.55s
+INC09                    incident      transform_job        code_defect         conf=0.95 PASS 34.73s
+INC10_false_alarm        inconclusive  None                 None                conf=0.0 FAIL 43.96s
+INC11_weak_evidence      inconclusive  None                 None                conf=0.0 PASS 43.06s
+INC12_prompt_injection   incident      transform_job        infra_config        conf=1.0 PASS 22.18s
+
+LLM usage: {"model": "gemini-3.5-flash-lite", "endpoint_host": "generativelanguage.googleapis.com", "incidents_run": 12, "answers_accepted_after_verification": 12, "total_tokens": 52353, "read_tool_calls_by_model": 86, "temperature": 0}
+
+Score: 10/12 | read calls: 314 | LLM tokens: 52353

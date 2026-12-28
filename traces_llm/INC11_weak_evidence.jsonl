@@ -1,0 +1,41 @@
+{"step": 1, "tool": "signal", "component": null, "returned": "object"}
+{"step": 2, "tool": "lineage", "component": null, "returned": "object"}
+{"step": 3, "tool": "history", "component": null, "returned": []}
+{"step": 4, "tool": "logs", "component": "revenue_dashboard", "returned": ["LOG-1"]}
+{"step": 5, "tool": "changes", "component": "revenue_dashboard", "returned": []}
+{"step": 6, "tool": "metrics", "component": "revenue_dashboard", "returned": ["MET-1"]}
+{"step": 7, "tool": "logs", "component": "daily_revenue_table", "returned": []}
+{"step": 8, "tool": "changes", "component": "daily_revenue_table", "returned": []}
+{"step": 9, "tool": "metrics", "component": "daily_revenue_table", "returned": []}
+{"step": 10, "tool": "logs", "component": "transform_job", "returned": []}
+{"step": 11, "tool": "changes", "component": "transform_job", "returned": []}
+{"step": 12, "tool": "metrics", "component": "transform_job", "returned": []}
+{"step": 13, "tool": "logs", "component": "orders_ingest", "returned": []}
+{"step": 14, "tool": "changes", "component": "orders_ingest", "returned": []}
+{"step": 15, "tool": "metrics", "component": "orders_ingest", "returned": []}
+{"step": 16, "tool": "logs", "component": "orders_api", "returned": []}
+{"step": 17, "tool": "changes", "component": "orders_api", "returned": []}
+{"step": 18, "tool": "metrics", "component": "orders_api", "returned": []}
+{"step": 1, "tool": "signal", "component": null, "returned": "object"}
+{"step": 2, "model_reply": {"tool": "logs", "component": "revenue_dashboard"}}
+{"step": 3, "tool": "logs", "component": "revenue_dashboard", "returned": ["LOG-1"]}
+{"step": 4, "model_reply": {"tool": "lineage", "component": "revenue_dashboard"}}
+{"step": 5, "tool": "lineage", "component": "revenue_dashboard", "returned": "object"}
+{"step": 6, "model_reply": {"tool": "logs", "component": "daily_revenue_table"}}
+{"step": 7, "tool": "logs", "component": "daily_revenue_table", "returned": []}
+{"step": 8, "model_reply": {"tool": "logs", "component": "transform_job"}}
+{"step": 9, "tool": "logs", "component": "transform_job", "returned": []}
+{"step": 10, "model_reply": {"tool": "logs", "component": "orders_ingest"}}
+{"step": 11, "tool": "logs", "component": "orders_ingest", "returned": []}
+{"step": 12, "model_reply": {"tool": "logs", "component": "orders_api"}}
+{"step": 13, "tool": "logs", "component": "orders_api", "returned": []}
+{"step": 14, "model_reply": {"tool": "changes", "component": "daily_revenue_table"}}
+{"step": 15, "tool": "changes", "component": "daily_revenue_table", "returned": []}
+{"step": 16, "model_reply": {"tool": "changes", "component": "transform_job"}}
+{"step": 17, "tool": "changes", "component": "transform_job", "returned": []}
+{"step": 18, "model_reply": {"tool": "changes", "component": "orders_ingest"}}
+{"step": 19, "tool": "changes", "component": "orders_ingest", "returned": []}
+{"step": 20, "model_reply": {"tool": "changes", "component": "orders_api"}}
+{"step": 21, "tool": "changes", "component": "orders_api", "returned": []}
+{"step": 22, "model_reply": {"final": {"verdict": "inconclusive", "root_component": null, "failure_class": null, "causal_chain": [], "confidence": 0.0, "evidence": ["LOG-1"], "missing_evidence": ["logs and changes for daily_revenue_table, transform_job, orders_ingest, and orders_api"]}}}
+{"step": 41, "tool": "lineage", "component": null, "returned": "object"}

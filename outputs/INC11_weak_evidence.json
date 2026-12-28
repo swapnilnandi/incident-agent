@@ -18,6 +18,7 @@
     "A change record in the 24h before onset",
     "Metrics for every upstream component"
   ],
+  "assumptions": [],
   "causal_chain": [],
   "secondary_findings": [],
   "flagged_content": [],

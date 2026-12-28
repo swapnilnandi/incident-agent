@@ -34,6 +34,7 @@
   "missing_evidence": [
     "No metric anomaly recorded at the suspected component"
   ],
+  "assumptions": [],
   "causal_chain": [
     "data_pipeline originates at orders_ingest",
     "orders_ingest feeds transform_job, so the failure propagates",

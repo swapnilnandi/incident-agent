@@ -1,0 +1,139 @@
+{
+  "incident": "INC09",
+  "signal": {
+    "component": "revenue_dashboard",
+    "time": "2026-12-09T09:00:00",
+    "description": "Revenue dashboard freshness/volume alert"
+  },
+  "scope": [
+    "revenue_dashboard",
+    "daily_revenue_table",
+    "transform_job",
+    "orders_ingest",
+    "orders_api"
+  ],
+  "hypotheses": [
+    {
+      "component": "transform_job",
+      "failure_class": "code_defect",
+      "score": 0.85,
+      "score_parts": {
+        "matching_logs": 0.5,
+        "preceding_change": 0.25,
+        "metric_anomaly": 0,
+        "upstream_origin": 0.1,
+        "past_incident": 0
+      },
+      "first_seen": "2026-12-09T08:00:00",
+      "evidence": [
+        "LOG-2",
+        "CHG-1"
+      ]
+    }
+  ],
+  "missing_evidence": [
+    "No metric anomaly recorded at the suspected component"
+  ],
+  "assumptions": [],
+  "causal_chain": [
+    "CHG-1",
+    "LOG-2",
+    "LOG-1"
+  ],
+  "secondary_findings": [],
+  "flagged_content": [],
+  "timeline": [
+    {
+      "time": "2026-12-09T08:00:00",
+      "id": "CHG-1",
+      "component": "transform_job"
+    },
+    {
+      "time": "2026-12-09T08:40:00",
+      "id": "LOG-2",
+      "component": "transform_job"
+    },
+    {
+      "time": "2026-12-09T08:55:00",
+      "id": "MET-1",
+      "component": "revenue_dashboard"
+    },
+    {
+      "time": "2026-12-09T09:00:00",
+      "id": "LOG-1",
+      "component": "revenue_dashboard"
+    }
+  ],
+  "severity": "SEV1",
+  "verdict": "incident",
+  "root_component": "transform_job",
+  "failure_class": "code_defect",
+  "confidence": 0.9,
+  "evidence": [
+    "LOG-2",
+    "CHG-1"
+  ],
+  "method": "rules + llm agree (citations verified)",
+  "model": "gemini-3.5-flash-lite",
+  "recommendation": {
+    "type": "remediation",
+    "action": "Fix or revert the defective code in transform_job; add a regression test for the failing input (see CHG-1: Refactored currency parser).",
+    "owner_suggestion": "Service code owner",
+    "effort_estimate": "1-4 hours",
+    "risks": [
+      "A hotfix has had less review",
+      "Reverting can remove other changes released with it"
+    ],
+    "impact": {
+      "components_affected": [
+        "daily_revenue_table",
+        "revenue_dashboard"
+      ],
+      "count": 2,
+      "severity": "SEV1",
+      "business": "2 downstream component(s) are fed by transform_job; the alert is on revenue_dashboard"
+    },
+    "validation": [
+      "Reproduce the failure in a test",
+      "Run the full test suite",
+      "Deploy to staging and replay the failing input"
+    ],
+    "rollback": [
+      "Redeploy the previous release",
+      "Feature-flag the change off if available",
+      "Restore the state recorded before CHG-1 if the fix makes things worse"
+    ],
+    "evidence_cited": [
+      "LOG-2",
+      "CHG-1"
+    ],
+    "executed": false
+  },
+  "package_sha256": "e350c9c03afd337738a6cd6bb92e9bd154cd00fed266dfa10d4428548bb51ac9",
+  "approval": {
+    "status": "PENDING_HUMAN_REVIEW",
+    "options": [
+      "approve",
+      "reject",
+      "send_back"
+    ],
+    "changes_applied": "none (read-only agent)",
+    "gate": "A human must approve, reject or send back. No executor exists in this code."
+  },
+  "evidence_records": [
+    {
+      "component": "transform_job",
+      "level": "ERROR",
+      "time": "2026-12-09T08:40:00",
+      "message": "Traceback: KeyError 'currency'",
+      "id": "LOG-2"
+    },
+    {
+      "component": "transform_job",
+      "type": "code",
+      "time": "2026-12-09T08:00:00",
+      "summary": "Refactored currency parser",
+      "id": "CHG-1"
+    }
+  ]
+}

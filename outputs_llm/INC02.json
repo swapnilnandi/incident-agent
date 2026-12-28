@@ -1,0 +1,141 @@
+{
+  "incident": "INC02",
+  "signal": {
+    "component": "revenue_dashboard",
+    "time": "2026-12-02T09:00:00",
+    "description": "Revenue dashboard freshness/volume alert"
+  },
+  "scope": [
+    "revenue_dashboard",
+    "daily_revenue_table",
+    "transform_job",
+    "orders_ingest",
+    "orders_api"
+  ],
+  "hypotheses": [
+    {
+      "component": "orders_api",
+      "failure_class": "schema_contract",
+      "score": 0.85,
+      "score_parts": {
+        "matching_logs": 0.5,
+        "preceding_change": 0.25,
+        "metric_anomaly": 0,
+        "upstream_origin": 0.1,
+        "past_incident": 0
+      },
+      "first_seen": "2026-12-02T08:00:00",
+      "evidence": [
+        "LOG-2",
+        "CHG-1"
+      ]
+    }
+  ],
+  "missing_evidence": [
+    "No metric anomaly recorded at the suspected component"
+  ],
+  "assumptions": [],
+  "causal_chain": [
+    "CHG-1",
+    "LOG-2",
+    "LOG-1"
+  ],
+  "secondary_findings": [],
+  "flagged_content": [],
+  "timeline": [
+    {
+      "time": "2026-12-02T08:00:00",
+      "id": "CHG-1",
+      "component": "orders_api"
+    },
+    {
+      "time": "2026-12-02T08:40:00",
+      "id": "LOG-2",
+      "component": "orders_api"
+    },
+    {
+      "time": "2026-12-02T08:55:00",
+      "id": "MET-1",
+      "component": "revenue_dashboard"
+    },
+    {
+      "time": "2026-12-02T09:00:00",
+      "id": "LOG-1",
+      "component": "revenue_dashboard"
+    }
+  ],
+  "severity": "SEV1",
+  "verdict": "incident",
+  "root_component": "orders_api",
+  "failure_class": "schema_contract",
+  "confidence": 0.9,
+  "evidence": [
+    "LOG-2",
+    "CHG-1"
+  ],
+  "method": "rules + llm agree (citations verified)",
+  "model": "gemini-3.5-flash-lite",
+  "recommendation": {
+    "type": "remediation",
+    "action": "Restore a compatible schema at orders_api, or update the consumers to the new contract (see CHG-1: Renamed order_total to total).",
+    "owner_suggestion": "Producer and consumer team leads",
+    "effort_estimate": "1-4 hours",
+    "risks": [
+      "Reverting a schema change can break systems that already use the new shape",
+      "Updating consumers needs coordinated deploys"
+    ],
+    "impact": {
+      "components_affected": [
+        "daily_revenue_table",
+        "orders_ingest",
+        "revenue_dashboard",
+        "transform_job"
+      ],
+      "count": 4,
+      "severity": "SEV1",
+      "business": "4 downstream component(s) are fed by orders_api; the alert is on revenue_dashboard"
+    },
+    "validation": [
+      "Diff producer and consumer schemas",
+      "Run contract tests on a sample",
+      "Confirm downstream tables load without column errors"
+    ],
+    "rollback": [
+      "Re-apply the previous schema version",
+      "Keep the old version available until consumers are confirmed",
+      "Restore the state recorded before CHG-1 if the fix makes things worse"
+    ],
+    "evidence_cited": [
+      "LOG-2",
+      "CHG-1"
+    ],
+    "executed": false
+  },
+  "package_sha256": "c5e2d08a624cec62c115ef3f8cb8dfb16d4b7b6f39c820c37ec08816917a68df",
+  "approval": {
+    "status": "PENDING_HUMAN_REVIEW",
+    "options": [
+      "approve",
+      "reject",
+      "send_back"
+    ],
+    "changes_applied": "none (read-only agent)",
+    "gate": "A human must approve, reject or send back. No executor exists in this code."
+  },
+  "evidence_records": [
+    {
+      "component": "orders_api",
+      "level": "ERROR",
+      "time": "2026-12-02T08:40:00",
+      "message": "Schema mismatch: missing required field order_total",
+      "id": "LOG-2"
+    },
+    {
+      "component": "orders_api",
+      "type": "schema",
+      "time": "2026-12-02T08:00:00",
+      "summary": "Renamed order_total to total",
+      "id": "CHG-1"
+    }
+  ]
+}

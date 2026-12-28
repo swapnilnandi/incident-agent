@@ -1,0 +1,89 @@
+{
+  "incident": "INC10_false_alarm",
+  "signal": {
+    "component": "revenue_dashboard",
+    "time": "2026-12-10T09:00:00",
+    "description": "Revenue dashboard freshness/volume alert"
+  },
+  "scope": [
+    "revenue_dashboard",
+    "daily_revenue_table",
+    "transform_job",
+    "orders_ingest",
+    "orders_api"
+  ],
+  "hypotheses": [],
+  "missing_evidence": [],
+  "assumptions": [],
+  "causal_chain": [],
+  "secondary_findings": [],
+  "flagged_content": [],
+  "timeline": [],
+  "verdict": "false_alarm",
+  "root_component": null,
+  "failure_class": null,
+  "severity": "none",
+  "confidence": 0.75,
+  "evidence": [
+    "LOG-1",
+    "MET-1"
+  ],
+  "method": "rules engine (llm disagreed: see second opinion)",
+  "model_second_opinion": {
+    "verdict": "inconclusive",
+    "root_component": null,
+    "failure_class": null,
+    "confidence": 0.0,
+    "evidence": [
+      "LOG-1"
+    ]
+  },
+  "disagreement": true,
+  "model": "gemini-3.5-flash-lite",
+  "recommendation": {
+    "type": "no_remediation",
+    "action": "No change. Close the alert and review the alert threshold with its owner.",
+    "risks": [
+      "Closing a real incident by mistake if evidence is incomplete"
+    ],
+    "impact": {
+      "components_affected": [],
+      "business": "None expected"
+    },
+    "validation": [
+      "Re-check the metric after one more schedule cycle"
+    ],
+    "rollback": [
+      "Not applicable: nothing is changed"
+    ],
+    "executed": false
+  },
+  "package_sha256": "2ef4293aa14e994ff2d32733664e45b3642b515ae4b7a61a6d3e94407ed0025d",
+  "approval": {
+    "status": "PENDING_HUMAN_REVIEW",
+    "options": [
+      "approve",
+      "reject",
+      "send_back"
+    ],
+    "changes_applied": "none (read-only agent)",
+    "gate": "A human must approve, reject or send back. No executor exists in this code."
+  },
+  "evidence_records": [
+    {
+      "component": "revenue_dashboard",
+      "level": "INFO",
+      "time": "2026-12-10T09:00:00",
+      "message": "Refresh completed",
+      "id": "LOG-1"
+    },
+    {
+      "component": "revenue_dashboard",
+      "name": "rows_loaded_pct",
+      "value": 98,
+      "baseline": 100,
+      "time": "2026-12-10T08:55:00",
+      "id": "MET-1"
+    }
+  ]
+}

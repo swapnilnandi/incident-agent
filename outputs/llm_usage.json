@@ -1,0 +1,13 @@
+{
+  "model": "gemini-3.5-flash-lite",
+  "endpoint_host": "generativelanguage.googleapis.com",
+  "incidents_run": 12,
+  "answers_accepted_after_verification": 12,
+  "agreement_with_rules_engine": {
+    "agree": 11,
+    "disagree": 1
+  },
+  "total_tokens": 53830,
+  "read_tool_calls_by_model": 88,
+  "temperature": 0
+}

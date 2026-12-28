@@ -1,0 +1,95 @@
+{
+  "incident": "INC11_weak_evidence",
+  "signal": {
+    "component": "revenue_dashboard",
+    "time": "2026-12-11T09:00:00",
+    "description": "Revenue dashboard freshness/volume alert"
+  },
+  "scope": [
+    "revenue_dashboard",
+    "daily_revenue_table",
+    "transform_job",
+    "orders_ingest",
+    "orders_api"
+  ],
+  "hypotheses": [],
+  "missing_evidence": [
+    "Error log that names the failing operation",
+    "A change record in the 24h before onset",
+    "Metrics for every upstream component"
+  ],
+  "assumptions": [],
+  "causal_chain": [],
+  "secondary_findings": [],
+  "flagged_content": [],
+  "timeline": [
+    {
+      "time": "2026-12-11T08:55:00",
+      "id": "MET-1",
+      "component": "revenue_dashboard"
+    },
+    {
+      "time": "2026-12-11T09:00:00",
+      "id": "LOG-1",
+      "component": "revenue_dashboard"
+    }
+  ],
+  "severity": "SEV1",
+  "verdict": "inconclusive",
+  "root_component": null,
+  "failure_class": null,
+  "confidence": 0.15,
+  "evidence": [
+    "LOG-1",
+    "MET-1"
+  ],
+  "method": "rules + llm agree (citations verified)",
+  "model": "gemini-3.5-flash-lite",
+  "recommendation": {
+    "type": "gather_evidence",
+    "action": "Do not change anything yet. Collect the missing evidence listed below, then re-run the investigation.",
+    "risks": [
+      "Delay while the incident continues",
+      "Acting on weak evidence could change the wrong system"
+    ],
+    "impact": {
+      "components_affected": [],
+      "business": "Unknown until the cause is confirmed"
+    },
+    "validation": [
+      "Re-run the agent once the missing evidence is available"
+    ],
+    "rollback": [
+      "Not applicable: nothing is changed"
+    ],
+    "executed": false
+  },
+  "package_sha256": "15e7f8e1fadb4e7eac5a233fca3ff3e8d4c224baf4dd2ec9d0a8f0b8c3d7356a",
+  "approval": {
+    "status": "PENDING_HUMAN_REVIEW",
+    "options": [
+      "approve",
+      "reject",
+      "send_back"
+    ],
+    "changes_applied": "none (read-only agent)",
+    "gate": "A human must approve, reject or send back. No executor exists in this code."
+  },
+  "evidence_records": [
+    {
+      "component": "revenue_dashboard",
+      "level": "ERROR",
+      "time": "2026-12-11T09:00:00",
+      "message": "Data is stale",
+      "id": "LOG-1"
+    },
+    {
+      "component": "revenue_dashboard",
+      "name": "rows_loaded_pct",
+      "value": 10,
+      "baseline": 100,
+      "time": "2026-12-11T08:55:00",
+      "id": "MET-1"
+    }
+  ]
+}

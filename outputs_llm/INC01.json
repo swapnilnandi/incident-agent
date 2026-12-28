@@ -1,0 +1,140 @@
+{
+  "incident": "INC01",
+  "signal": {
+    "component": "revenue_dashboard",
+    "time": "2026-12-01T09:00:00",
+    "description": "Revenue dashboard freshness/volume alert"
+  },
+  "scope": [
+    "revenue_dashboard",
+    "daily_revenue_table",
+    "transform_job",
+    "orders_ingest",
+    "orders_api"
+  ],
+  "hypotheses": [
+    {
+      "component": "orders_ingest",
+      "failure_class": "data_pipeline",
+      "score": 0.765,
+      "score_parts": {
+        "matching_logs": 0.5,
+        "preceding_change": 0.25,
+        "metric_anomaly": 0,
+        "upstream_origin": 0.1,
+        "past_incident": 0
+      },
+      "first_seen": "2026-12-01T08:00:00",
+      "evidence": [
+        "LOG-2",
+        "CHG-1"
+      ]
+    }
+  ],
+  "missing_evidence": [
+    "No metric anomaly recorded at the suspected component"
+  ],
+  "assumptions": [],
+  "causal_chain": [
+    "CHG-1",
+    "LOG-2",
+    "LOG-1"
+  ],
+  "secondary_findings": [],
+  "flagged_content": [],
+  "timeline": [
+    {
+      "time": "2026-12-01T08:00:00",
+      "id": "CHG-1",
+      "component": "orders_ingest"
+    },
+    {
+      "time": "2026-12-01T08:40:00",
+      "id": "LOG-2",
+      "component": "orders_ingest"
+    },
+    {
+      "time": "2026-12-01T08:55:00",
+      "id": "MET-1",
+      "component": "revenue_dashboard"
+    },
+    {
+      "time": "2026-12-01T09:00:00",
+      "id": "LOG-1",
+      "component": "revenue_dashboard"
+    }
+  ],
+  "severity": "SEV1",
+  "verdict": "incident",
+  "root_component": "orders_ingest",
+  "failure_class": "data_pipeline",
+  "confidence": 0.82,
+  "evidence": [
+    "LOG-2",
+    "CHG-1"
+  ],
+  "method": "rules + llm agree (citations verified)",
+  "model": "gemini-3.5-flash-lite",
+  "recommendation": {
+    "type": "remediation",
+    "action": "Re-run the failed orders_ingest job after confirming its schedule, dependencies and retry settings; correct the orchestration change (see CHG-1: Moved ingest schedule).",
+    "owner_suggestion": "Data platform on-call",
+    "effort_estimate": "30-60 min",
+    "risks": [
+      "Re-running can double-load data if the job is not idempotent",
+      "Re-running can compete with the next scheduled run"
+    ],
+    "impact": {
+      "components_affected": [
+        "daily_revenue_table",
+        "revenue_dashboard",
+        "transform_job"
+      ],
+      "count": 3,
+      "severity": "SEV1",
+      "business": "3 downstream component(s) are fed by orders_ingest; the alert is on revenue_dashboard"
+    },
+    "validation": [
+      "Run once in a staging or dry-run mode",
+      "Check row counts against the previous successful run",
+      "Confirm the next scheduled run completes"
+    ],
+    "rollback": [
+      "Stop the re-run and restore the previous schedule",
+      "Delete or quarantine partial loads using the run ID",
+      "Restore the state recorded before CHG-1 if the fix makes things worse"
+    ],
+    "evidence_cited": [
+      "LOG-2",
+      "CHG-1"
+    ],
+    "executed": false
+  },
+  "package_sha256": "754ff762877e90f2af5b884a2eeae2adf938ea8f6510af82967afadbc0fd50cc",
+  "approval": {
+    "status": "PENDING_HUMAN_REVIEW",
+    "options": [
+      "approve",
+      "reject",
+      "send_back"
+    ],
+    "changes_applied": "none (read-only agent)",
+    "gate": "A human must approve, reject or send back. No executor exists in this code."
+  },
+  "evidence_records": [
+    {
+      "component": "orders_ingest",
+      "level": "ERROR",
+      "time": "2026-12-01T08:40:00",
+      "message": "Task failed: sensor timed out",
+      "id": "LOG-2"
+    },
+    {
+      "component": "orders_ingest",
+      "type": "pipeline",
+      "time": "2026-12-01T08:00:00",
+      "summary": "Moved ingest schedule",
+      "id": "CHG-1"
+    }
+  ]
+}

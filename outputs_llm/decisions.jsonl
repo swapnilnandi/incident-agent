@@ -1,0 +1,3 @@
+{"incident": "INC05", "decision": "approve", "comment": "recorded in demo", "reviewer": "engineer", "package_sha256": "bfa1d313c4095f11111df81560a1294c1f9005815e2a42dd47e2202324401b35", "time": "2026-12-26T07:43:27", "change_applied": false}
+{"incident": "INC11_weak_evidence", "decision": "reject", "comment": "recorded in demo", "reviewer": "engineer", "package_sha256": "a5d66499b05adc1e01bfb693131c77e81b1b429f5147c1250fe7ea354ab509a4", "time": "2026-12-26T07:45:55", "change_applied": false}
+{"incident": "INC10_false_alarm", "decision": "send_back", "comment": "recorded in demo", "reviewer": "engineer", "package_sha256": "049a0fdb076c3a39f1265ce302cbf76acb5649bbb72a9af041a5c7bd45082d2b", "time": "2026-12-26T07:46:56", "change_applied": false}
