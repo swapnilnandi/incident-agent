@@ -37,7 +37,7 @@ The playbook for the diagnosed class gives the action, risks, validation and rol
 Timestamps with Z or offsets and level names such as critical or warning are normalised. Log lines that report a resolved problem (retry succeeded) are ignored. Lines that address a reader or model are quarantined, listed as flagged content and never used as evidence; change summaries are truncated and screened before they appear in a package. Among near-equal hypotheses the earliest is preferred (+0.08). Other hypotheses above the threshold are listed as secondary findings (concurrent failures). More secret formats are masked (bearer tokens, JWTs, cloud keys, private keys, phone numbers).
 
 ## Input formats and the LLM path
-`normalize.py` maps common field names to the canonical shape, so differently shaped incident data still works. `test_extra.py` runs the LLM mode against a local fake OpenAI-compatible server to check the real HTTP path, retries on malformed JSON, unknown tool names, and rejection of invented or off-target citations. It has not been run against a hosted model.
+`normalize.py` maps common field names to the canonical shape, so differently shaped incident data still works. `test_extra.py` runs the LLM mode against a local fake OpenAI-compatible server to check the real HTTP path, retries on malformed JSON, unknown tool names, and rejection of invented or off-target citations. It was also run against a real hosted model (see README, Real-model results).
 
 ## Known gaps
-Simulated platform; keyword-based patterns; heuristic confidence; LLM path not yet run against a real model.
+Simulated platform; keyword-based patterns; heuristic confidence; the model path has only been run on the 12 sample incidents, and the rules for combining model and rules were tuned on those runs.
