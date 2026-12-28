@@ -42,7 +42,7 @@ def main():
                 problem = llm.verify_reason(final, model_client)
                 accepted = problem is None
                 if accepted:
-                    status = llm.reconcile(result, final)
+                    status = llm.reconcile(result, final, model_client.evidence)
                     result["method"] = {"agree": "rules + llm agree (citations verified)",
                                         "model_only": "llm (citations verified; rules engine had no match)",
                                         "disagree": "rules engine (llm disagreed: see second opinion)"}[status]

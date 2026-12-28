@@ -1,7 +1,7 @@
 """Optional LLM investigator: the model chooses which read tools to call. Its claims are verified."""
 import json, os, time, urllib.error, urllib.request
 from simulator import KINDS
-from engine import KB
+from engine import KB, SYMPTOM, INJECTION, clean
 
 SYSTEM = """You are a read-only incident investigator. Reply with ONE JSON object per turn.
 To gather evidence: {"tool": one of %s, "component": name or null}
@@ -106,7 +106,22 @@ def verify(final, client):
     return verify_reason(final, client) is None
 
 
-def reconcile(det, final):
+def supported_by_cause(final, evidence):
+    """A model-only root cause must rest on a record that says what went wrong at the root component:
+    a change record, or an error/warning log that is not just a symptom such as 'data is stale'."""
+    for i in final.get("evidence") or []:
+        rec = evidence.get(i)
+        if not rec or rec.get("component") != final.get("root_component"):
+            continue
+        if str(i).startswith("CHG"):
+            return True
+        if str(i).startswith("LOG"):
+            c = clean(rec)
+            if c["level"] in ("ERROR", "WARN") and not SYMPTOM.search(c["message"]) and not INJECTION.search(c["message"]):
+                return True
+    return False
+
+def reconcile(det, final, evidence=None):
     """Combine the rules engine's result (det, modified in place) with a citation-verified model answer.
     The model can add a finding where the rules found nothing, and a disagreement is shown, never hidden."""
     same = det["verdict"] == final.get("verdict") and (
@@ -117,7 +132,7 @@ def reconcile(det, final):
             det["causal_chain"] = [str(s) for s in final["causal_chain"]]
         det["confidence"] = round(min(0.95, det["confidence"] + 0.05), 2)
         return "agree"
-    if det["verdict"] == "inconclusive" and final["verdict"] == "incident":
+    if det["verdict"] == "inconclusive" and final["verdict"] == "incident" and supported_by_cause(final, evidence or {}):
         try:
             conf = float(final.get("confidence", 0.6))
         except (TypeError, ValueError):

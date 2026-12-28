@@ -87,9 +87,17 @@ class Reconcile(unittest.TestCase):
     def test_agreement_raises_confidence_slightly(self):
         d = self.det(); s = llm.reconcile(d, {"verdict": "incident", "root_component": "a", "failure_class": "infra_config", "evidence": ["LOG-1"], "causal_chain": ["m"]})
         self.assertEqual((s, d["confidence"], d["causal_chain"]), ("agree", 0.9, ["m"]))
+    EV = {"LOG-1": {"id": "LOG-1", "component": "dash", "level": "ERROR", "message": "Data is stale"},
+          "MET-1": {"id": "MET-1", "component": "dash", "name": "rows", "value": 20, "baseline": 100},
+          "LOG-2": {"id": "LOG-2", "component": "b", "level": "ERROR", "message": "x509: certificate has expired"}}
+    def test_model_only_finding_must_rest_on_more_than_the_symptom(self):
+        d = self.det("inconclusive", None, None, 0.1)
+        s = llm.reconcile(d, {"verdict": "incident", "root_component": "dash", "failure_class": "data_quality", "confidence": 0.9, "evidence": ["LOG-1", "MET-1"]}, self.EV)
+        self.assertEqual((s, d["verdict"]), ("disagree", "inconclusive"))
+        self.assertEqual(d["model_second_opinion"]["failure_class"], "data_quality")
     def test_model_can_fill_a_gap_but_is_capped_and_labelled(self):
         d = self.det("inconclusive", None, None, 0.1)
-        s = llm.reconcile(d, {"verdict": "incident", "root_component": "b", "failure_class": "new_class", "confidence": 1.0, "evidence": ["LOG-2"]})
+        s = llm.reconcile(d, {"verdict": "incident", "root_component": "b", "failure_class": "new_class", "confidence": 1.0, "evidence": ["LOG-2"]}, self.EV)
         self.assertEqual((s, d["verdict"], d["confidence"]), ("model_only", "incident", 0.7))
         self.assertTrue(any("Model-only" in m for m in d["missing_evidence"]))
     def test_disagreement_is_shown_and_rules_answer_kept(self):
