@@ -6,7 +6,7 @@ A read-only agent that takes one abnormal signal and works out whether it is rea
     python final_check.py         # FINAL ACCEPTANCE CHECK: every hackathon rule and deliverable, prints READY or NOT READY
     python run.py                 # investigates every sample incident, writes outputs/ and traces/
     python test_agent.py          # 12 tests (core behaviour, safety, adversarial)
-    python test_extra.py          # 11 tests: broken input, huge log lines, the approval gate, other data formats, no dependency graph, large logs, LLM mode over HTTP with a fake model server
+    python test_extra.py          # 20 tests: broken input, huge log lines, the approval gate, other data formats, no dependency graph, large logs, LLM mode over HTTP with a fake model server
     python demo.py INC05          # live demo: step-by-step investigation, then asks for the human decision
     python decide.py INC05 approve "comment"   # record a decision (approve | reject | send_back)
     python stress.py 1000 300     # 300 random incidents (random graphs, rephrased errors, noise)

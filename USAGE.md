@@ -12,7 +12,7 @@
 - Settings: temperature 0, reasoning_effort low, JSON output mode, 3 seconds pause between calls, 180 second timeout, up to 6 retries on rate limits. No random seed is available on this endpoint, so answers can differ a little between runs.
 - Prompt: the SYSTEM text in llm.py. Model answers must cite record IDs that tools returned; a rejected answer is sent back with the reason (up to 2 corrections).
 - Final full run (`llm_run_3_final.log`): 12 incidents, 53,830 tokens, 88 read-only tool calls by the model (316 read calls including the rules engine), 12 of 12 correct, 11 agreements with the rules engine and 1 disagreement.
-- Earlier full runs: `llm_run_1_model_alone.log` 23,077 tokens (older checker) and a later 52,353-token run (model alone 10 of 12); `llm_run_2.log` 54,474 tokens (11 of 12). Single-incident tests used 3,029 and 6,192 tokens.
+- Earlier full runs: `llm_run_1_model_alone.log` 52,353 tokens (model alone 10 of 12); a first full run with an older, stricter checker used 23,077 tokens (log not kept); `llm_run_2.log` 54,474 tokens (11 of 12). Single-incident tests used 3,029 and 6,192 tokens.
 - Total recorded tokens across all real-model runs: about 193,000.
 
 ## Development assistance
