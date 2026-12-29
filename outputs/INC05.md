@@ -14,6 +14,15 @@
 4. daily_revenue_table feeds revenue_dashboard, so the failure propagates
 5. Alert fires on revenue_dashboard: Revenue dashboard freshness/volume alert
 
+## Timeline (oldest first)
+| Time | Component | Record | What it shows |
+|---|---|---|---|
+| 2026-12-05 08:00:00 | orders_ingest | `CHG-1` | change (iam): Removed storage viewer role |
+| 2026-12-05 08:40:00 | orders_ingest | `LOG-2` | ERROR 403 permission denied, token=*** for ***@*** |
+| 2026-12-05 08:55:00 | revenue_dashboard | `MET-1` | metric rows_loaded_pct = 10 (normal 100) |
+| 2026-12-05 09:00:00 | revenue_dashboard | `LOG-1` | ERROR Data is stale |
+| 2026-12-05 09:00:00 | revenue_dashboard | ALERT | Revenue dashboard freshness/volume alert |
+
 ## Evidence
 - `LOG-2` {"component": "orders_ingest", "level": "ERROR", "time": "2026-12-05T08:40:00", "message": "403 permission denied, token=*** for ***@***", "id": "LOG-2"}
 - `CHG-1` {"component": "orders_ingest", "type": "iam", "time": "2026-12-05T08:00:00", "summary": "Removed storage viewer role", "id": "CHG-1"}

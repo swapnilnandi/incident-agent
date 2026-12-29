@@ -14,6 +14,15 @@
 4. daily_revenue_table feeds revenue_dashboard, so the failure propagates
 5. Alert fires on revenue_dashboard: Revenue dashboard freshness/volume alert
 
+## Timeline (oldest first)
+| Time | Component | Record | What it shows |
+|---|---|---|---|
+| 2026-12-01 08:00:00 | orders_ingest | `CHG-1` | change (pipeline): Moved ingest schedule |
+| 2026-12-01 08:40:00 | orders_ingest | `LOG-2` | ERROR Task failed: sensor timed out |
+| 2026-12-01 08:55:00 | revenue_dashboard | `MET-1` | metric rows_loaded_pct = 10 (normal 100) |
+| 2026-12-01 09:00:00 | revenue_dashboard | `LOG-1` | ERROR Data is stale |
+| 2026-12-01 09:00:00 | revenue_dashboard | ALERT | Revenue dashboard freshness/volume alert |
+
 ## Evidence
 - `LOG-2` {"component": "orders_ingest", "level": "ERROR", "time": "2026-12-01T08:40:00", "message": "Task failed: sensor timed out", "id": "LOG-2"}
 - `CHG-1` {"component": "orders_ingest", "type": "pipeline", "time": "2026-12-01T08:00:00", "summary": "Moved ingest schedule", "id": "CHG-1"}

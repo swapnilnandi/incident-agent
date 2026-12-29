@@ -12,6 +12,15 @@
 2. daily_revenue_table feeds revenue_dashboard, so the failure propagates
 3. Alert fires on revenue_dashboard: Revenue dashboard freshness/volume alert
 
+## Timeline (oldest first)
+| Time | Component | Record | What it shows |
+|---|---|---|---|
+| 2026-12-04 08:00:00 | daily_revenue_table | `CHG-1` | change (cloud_config): Moved dataset region |
+| 2026-12-04 08:40:00 | daily_revenue_table | `LOG-2` | ERROR BigQuery 503 Service Unavailable |
+| 2026-12-04 08:55:00 | revenue_dashboard | `MET-1` | metric rows_loaded_pct = 10 (normal 100) |
+| 2026-12-04 09:00:00 | revenue_dashboard | `LOG-1` | ERROR Data is stale |
+| 2026-12-04 09:00:00 | revenue_dashboard | ALERT | Revenue dashboard freshness/volume alert |
+
 ## Evidence
 - `LOG-2` {"component": "daily_revenue_table", "level": "ERROR", "time": "2026-12-04T08:40:00", "message": "BigQuery 503 Service Unavailable", "id": "LOG-2"}
 - `CHG-1` {"component": "daily_revenue_table", "type": "cloud_config", "time": "2026-12-04T08:00:00", "summary": "Moved dataset region", "id": "CHG-1"}

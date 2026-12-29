@@ -9,6 +9,11 @@
 
 ## Causal chain
 
+## Timeline (oldest first)
+| Time | Component | Record | What it shows |
+|---|---|---|---|
+| 2026-12-10 09:00:00 | revenue_dashboard | ALERT | Revenue dashboard freshness/volume alert |
+
 ## Evidence
 - `LOG-1` {"component": "revenue_dashboard", "level": "INFO", "time": "2026-12-10T09:00:00", "message": "Refresh completed", "id": "LOG-1"}
 - `MET-1` {"component": "revenue_dashboard", "name": "rows_loaded_pct", "value": 98, "baseline": 100, "time": "2026-12-10T08:55:00", "id": "MET-1"}

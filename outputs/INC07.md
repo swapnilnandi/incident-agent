@@ -15,6 +15,15 @@
 5. daily_revenue_table feeds revenue_dashboard, so the failure propagates
 6. Alert fires on revenue_dashboard: Revenue dashboard freshness/volume alert
 
+## Timeline (oldest first)
+| Time | Component | Record | What it shows |
+|---|---|---|---|
+| 2026-12-07 08:00:00 | orders_api | `CHG-1` | change (dependency): Polling interval 60s to 1s |
+| 2026-12-07 08:40:00 | orders_api | `LOG-2` | ERROR HTTP 429 Too Many Requests |
+| 2026-12-07 08:55:00 | revenue_dashboard | `MET-1` | metric rows_loaded_pct = 10 (normal 100) |
+| 2026-12-07 09:00:00 | revenue_dashboard | `LOG-1` | ERROR Data is stale |
+| 2026-12-07 09:00:00 | revenue_dashboard | ALERT | Revenue dashboard freshness/volume alert |
+
 ## Evidence
 - `LOG-2` {"component": "orders_api", "level": "ERROR", "time": "2026-12-07T08:40:00", "message": "HTTP 429 Too Many Requests", "id": "LOG-2"}
 - `CHG-1` {"component": "orders_api", "type": "dependency", "time": "2026-12-07T08:00:00", "summary": "Polling interval 60s to 1s", "id": "CHG-1"}

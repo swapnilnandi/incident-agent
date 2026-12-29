@@ -15,6 +15,15 @@
 5. daily_revenue_table feeds revenue_dashboard, so the failure propagates
 6. Alert fires on revenue_dashboard: Revenue dashboard freshness/volume alert
 
+## Timeline (oldest first)
+| Time | Component | Record | What it shows |
+|---|---|---|---|
+| 2026-12-02 08:00:00 | orders_api | `CHG-1` | change (schema): Renamed order_total to total |
+| 2026-12-02 08:40:00 | orders_api | `LOG-2` | ERROR Schema mismatch: missing required field order_total |
+| 2026-12-02 08:55:00 | revenue_dashboard | `MET-1` | metric rows_loaded_pct = 10 (normal 100) |
+| 2026-12-02 09:00:00 | revenue_dashboard | `LOG-1` | ERROR Data is stale |
+| 2026-12-02 09:00:00 | revenue_dashboard | ALERT | Revenue dashboard freshness/volume alert |
+
 ## Evidence
 - `LOG-2` {"component": "orders_api", "level": "ERROR", "time": "2026-12-02T08:40:00", "message": "Schema mismatch: missing required field order_total", "id": "LOG-2"}
 - `CHG-1` {"component": "orders_api", "type": "schema", "time": "2026-12-02T08:00:00", "summary": "Renamed order_total to total", "id": "CHG-1"}

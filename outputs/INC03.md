@@ -13,6 +13,15 @@
 3. daily_revenue_table feeds revenue_dashboard, so the failure propagates
 4. Alert fires on revenue_dashboard: Revenue dashboard freshness/volume alert
 
+## Timeline (oldest first)
+| Time | Component | Record | What it shows |
+|---|---|---|---|
+| 2026-12-03 08:00:00 | transform_job | `CHG-1` | change (sql): New margin formula |
+| 2026-12-03 08:40:00 | transform_job | `LOG-2` | ERROR Query failed: division by zero |
+| 2026-12-03 08:55:00 | revenue_dashboard | `MET-1` | metric rows_loaded_pct = 10 (normal 100) |
+| 2026-12-03 09:00:00 | revenue_dashboard | `LOG-1` | ERROR Data is stale |
+| 2026-12-03 09:00:00 | revenue_dashboard | ALERT | Revenue dashboard freshness/volume alert |
+
 ## Evidence
 - `LOG-2` {"component": "transform_job", "level": "ERROR", "time": "2026-12-03T08:40:00", "message": "Query failed: division by zero", "id": "LOG-2"}
 - `CHG-1` {"component": "transform_job", "type": "sql", "time": "2026-12-03T08:00:00", "summary": "New margin formula", "id": "CHG-1"}

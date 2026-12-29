@@ -9,6 +9,13 @@
 
 ## Causal chain
 
+## Timeline (oldest first)
+| Time | Component | Record | What it shows |
+|---|---|---|---|
+| 2026-12-11 08:55:00 | revenue_dashboard | `MET-1` | metric rows_loaded_pct = 10 (normal 100) |
+| 2026-12-11 09:00:00 | revenue_dashboard | `LOG-1` | ERROR Data is stale |
+| 2026-12-11 09:00:00 | revenue_dashboard | ALERT | Revenue dashboard freshness/volume alert |
+
 ## Evidence
 - `LOG-1` {"component": "revenue_dashboard", "level": "ERROR", "time": "2026-12-11T09:00:00", "message": "Data is stale", "id": "LOG-1"}
 - `MET-1` {"component": "revenue_dashboard", "name": "rows_loaded_pct", "value": 10, "baseline": 100, "time": "2026-12-11T08:55:00", "id": "MET-1"}
