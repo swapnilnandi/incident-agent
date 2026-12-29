@@ -1,6 +1,18 @@
 import json
 import engine, remediation
 
+def _what(rec):
+    """One short line describing a record, for the timeline."""
+    rid = str(rec.get("id", ""))
+    if rid.startswith("CHG"):
+        text = f"change ({rec.get('type')}): {rec.get('summary', '')}"
+    elif rid.startswith("MET"):
+        text = f"metric {rec.get('name')} = {rec.get('value')} (normal {rec.get('baseline')})"
+    else:
+        text = f"{rec.get('level', '')} {rec.get('message', rec.get('msg', ''))}".strip()
+    text = engine.scrub(" ".join(str(text).split()).replace("|", "/"))
+    return text if len(text) <= 110 else text[:107] + "..."
+
 def write(result, client, out):
     result["approval"] = {"status": "PENDING_HUMAN_REVIEW", "options": ["approve", "reject", "send_back"],
                           "changes_applied": "none (read-only agent)",
@@ -18,6 +30,13 @@ def write(result, client, out):
              f"**Root component:** {result['root_component'] or 'none'}  ",
              f"**Confidence:** {result['confidence']}  ", f"**Method:** {result.get('method', 'deterministic')}", "",
              "## Causal chain"] + [f"{n}. {s}" for n, s in enumerate(result["causal_chain"], 1)]
+    rows = []
+    for t in result.get("timeline", [])[:15]:
+        rec = client.evidence.get(t["id"], {})
+        rows.append(f"| {str(t['time']).replace('T', ' ')} | {t['component']} | `{t['id']}` | {_what(rec)} |")
+    sig = result["signal"]
+    rows.append(f"| {str(sig.get('time', '')).replace('T', ' ')} | {sig.get('component', '')} | ALERT | {engine.scrub(str(sig.get('description', '')))} |")
+    lines += ["", "## Timeline (oldest first)", "| Time | Component | Record | What it shows |", "|---|---|---|---|"] + rows
     lines += ["", "## Evidence"] + [f"- `{r['id']}` {json.dumps(r)}" for r in result["evidence_records"]]
     if result.get("secondary_findings"):
         lines += ["", "## Other possible findings (review separately)"] + [f"- {s['failure_class']} at {s['component']} (score {s['score']}, evidence {', '.join(s['evidence'])})" for s in result["secondary_findings"]]
